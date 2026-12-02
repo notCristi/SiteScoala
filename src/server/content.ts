@@ -1,8 +1,9 @@
 /**
- * Read-side queries for public pages. Every function returns only PUBLISHED content.
+ * Read-side queries for public pages. Published content is visible only once its publication time arrives.
  * Pages batch their queries so a cache miss costs one D1 round trip where possible.
  */
-import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { db, schema as s } from './db';
 import type { GuideKind } from '~/i18n/routes';
 
@@ -20,6 +21,16 @@ export type TimelineEvent = typeof s.timelineEvents.$inferSelect;
 export type Gallery = typeof s.galleries.$inferSelect;
 
 const PUB = 'published' as const;
+
+/** A published row may still be scheduled; null dates retain legacy visibility. */
+export function publicVisibility(table: { status: AnySQLiteColumn; publishedAt: AnySQLiteColumn }, now = Date.now()) {
+  return and(eq(table.status, PUB), or(isNull(table.publishedAt), lte(table.publishedAt, now)))!;
+}
+
+/** Match the documents register: validity ends at the stored timestamp, with no day rounding. */
+export function documentVisibility(now = Date.now()) {
+  return and(publicVisibility(s.documents, now), or(isNull(s.documents.validUntil), gt(s.documents.validUntil, now)))!;
+}
 
 // ───────────── settings ─────────────
 export interface SiteSettings {
@@ -65,6 +76,7 @@ export async function getSettings(): Promise<SiteSettings> {
   const rows = await db().select().from(s.settings);
   const out = structuredClone(DEFAULT_SETTINGS) as unknown as Record<string, unknown>;
   for (const r of rows) {
+    if (r.key.startsWith('_cron.')) continue;
     try {
       out[r.key] = mergeSetting(out[r.key], JSON.parse(r.valueJson));
     } catch {
@@ -82,12 +94,13 @@ export async function getLayoutData(now = Date.now()) {
     d
       .select()
       .from(s.announcements)
-      .where(and(eq(s.announcements.status, PUB), eq(s.announcements.pinnedBanner, true), or(isNull(s.announcements.bannerUntil), gt(s.announcements.bannerUntil, now))))
+      .where(and(publicVisibility(s.announcements, now), eq(s.announcements.pinnedBanner, true), or(isNull(s.announcements.bannerUntil), gt(s.announcements.bannerUntil, now))))
       .orderBy(desc(s.announcements.publishedAt))
       .limit(2),
   ]);
   const settings = structuredClone(DEFAULT_SETTINGS) as unknown as Record<string, unknown>;
   for (const r of settingsRows) {
+    if (r.key.startsWith('_cron.')) continue;
     try {
       settings[r.key] = mergeSetting(settings[r.key], JSON.parse(r.valueJson));
     } catch {
@@ -115,7 +128,7 @@ export async function getPage(key: string) {
   const [row] = await db()
     .select()
     .from(s.pages)
-    .where(and(eq(s.pages.key, key), eq(s.pages.status, PUB)))
+    .where(and(eq(s.pages.key, key), publicVisibility(s.pages)))
     .limit(1);
   return row;
 }
@@ -124,13 +137,13 @@ export async function getPages(keys: string[]) {
   const rows = await db()
     .select()
     .from(s.pages)
-    .where(and(inArray(s.pages.key, keys), eq(s.pages.status, PUB)));
+    .where(and(inArray(s.pages.key, keys), publicVisibility(s.pages)));
   return new Map(rows.map((r) => [r.key, r]));
 }
 
 // ───────────── announcements ─────────────
 export async function listNews(opts: { limit?: number; offset?: number; type?: Announcement['type'] } = {}) {
-  const where = and(eq(s.announcements.status, PUB), opts.type ? eq(s.announcements.type, opts.type) : undefined);
+  const where = and(publicVisibility(s.announcements), opts.type ? eq(s.announcements.type, opts.type) : undefined);
   const d = db();
   const [rows, [count]] = await d.batch([
     d
@@ -149,7 +162,7 @@ export async function getArticle(slug: string) {
   const [row] = await db()
     .select()
     .from(s.announcements)
-    .where(and(eq(s.announcements.slug, slug), eq(s.announcements.status, PUB)))
+    .where(and(eq(s.announcements.slug, slug), publicVisibility(s.announcements)))
     .limit(1);
   return row;
 }
@@ -159,7 +172,7 @@ export async function listDocuments() {
   return db()
     .select()
     .from(s.documents)
-    .where(and(eq(s.documents.status, PUB), or(isNull(s.documents.validUntil), gt(s.documents.validUntil, Date.now()))))
+    .where(documentVisibility())
     .orderBy(asc(s.documents.category), desc(s.documents.academicYear), asc(s.documents.sortOrder), desc(s.documents.issuedAt));
 }
 
@@ -168,21 +181,21 @@ export async function getDocumentsByIds(ids: number[]) {
   return db()
     .select()
     .from(s.documents)
-    .where(and(inArray(s.documents.id, ids), eq(s.documents.status, PUB)));
+    .where(and(inArray(s.documents.id, ids), documentVisibility()));
 }
 
 export async function listDocumentsByCategory(categories: Doc['category'][], limit = 8) {
   return db()
     .select()
     .from(s.documents)
-    .where(and(eq(s.documents.status, PUB), inArray(s.documents.category, categories)))
+    .where(and(documentVisibility(), inArray(s.documents.category, categories)))
     .orderBy(desc(s.documents.academicYear), asc(s.documents.sortOrder), desc(s.documents.publishedAt))
     .limit(limit);
 }
 
 // ───────────── guides ─────────────
 export async function listGuides() {
-  return db().select().from(s.guides).where(eq(s.guides.status, PUB)).orderBy(asc(s.guides.sortOrder));
+  return db().select().from(s.guides).where(publicVisibility(s.guides)).orderBy(asc(s.guides.sortOrder));
 }
 
 export async function getGuide(kind: GuideKind) {
@@ -190,7 +203,7 @@ export async function getGuide(kind: GuideKind) {
   const [g] = await d
     .select()
     .from(s.guides)
-    .where(and(eq(s.guides.kind, kind), eq(s.guides.status, PUB)))
+    .where(and(eq(s.guides.kind, kind), publicVisibility(s.guides)))
     .orderBy(desc(s.guides.academicYear))
     .limit(1);
   if (!g) return undefined;
@@ -212,24 +225,24 @@ export async function listStaff() {
 
 // ───────────── projects / student life ─────────────
 export async function listProjects() {
-  return db().select().from(s.projects).where(eq(s.projects.status, PUB)).orderBy(asc(s.projects.sortOrder), desc(s.projects.publishedAt));
+  return db().select().from(s.projects).where(publicVisibility(s.projects)).orderBy(asc(s.projects.sortOrder), desc(s.projects.publishedAt));
 }
 export async function getProject(slug: string) {
   const [row] = await db()
     .select()
     .from(s.projects)
-    .where(and(eq(s.projects.slug, slug), eq(s.projects.status, PUB)))
+    .where(and(eq(s.projects.slug, slug), publicVisibility(s.projects)))
     .limit(1);
   return row;
 }
 export async function listLife() {
-  return db().select().from(s.studentLife).where(eq(s.studentLife.status, PUB)).orderBy(asc(s.studentLife.sortOrder));
+  return db().select().from(s.studentLife).where(publicVisibility(s.studentLife)).orderBy(asc(s.studentLife.sortOrder));
 }
 export async function getLife(slug: string) {
   const [row] = await db()
     .select()
     .from(s.studentLife)
-    .where(and(eq(s.studentLife.slug, slug), eq(s.studentLife.status, PUB)))
+    .where(and(eq(s.studentLife.slug, slug), publicVisibility(s.studentLife)))
     .limit(1);
   return row;
 }
@@ -241,14 +254,14 @@ export async function listTimeline() {
 
 // ───────────── galleries ─────────────
 export async function listGalleries() {
-  return db().select().from(s.galleries).where(eq(s.galleries.status, PUB)).orderBy(asc(s.galleries.sortOrder), desc(s.galleries.eventDate));
+  return db().select().from(s.galleries).where(publicVisibility(s.galleries)).orderBy(asc(s.galleries.sortOrder), desc(s.galleries.eventDate));
 }
 export async function getGallery(slug: string) {
   const d = db();
   const [g] = await d
     .select()
     .from(s.galleries)
-    .where(and(eq(s.galleries.slug, slug), eq(s.galleries.status, PUB)))
+    .where(and(eq(s.galleries.slug, slug), publicVisibility(s.galleries)))
     .limit(1);
   if (!g) return undefined;
   const items = await d

@@ -70,7 +70,6 @@ export async function processPurgeQueue(): Promise<number> {
     .where(and(isNull(s.purgeQueue.doneAt), lt(s.purgeQueue.attempts, MAX_ATTEMPTS)))
     .orderBy(asc(s.purgeQueue.id))
     .limit(200);
-  if (!rows.length) return 0;
   let everything = false;
   const tags = new Set<string>();
   for (const r of rows) {
@@ -95,7 +94,7 @@ export async function processPurgeQueue(): Promise<number> {
       .set(ok ? { doneAt: now, attempts: sql`${s.purgeQueue.attempts} + 1` } : { attempts: sql`${s.purgeQueue.attempts} + 1` })
       .where(sql`${s.purgeQueue.id} in (${sql.join(chunk.map((x) => sql`${x}`), sql`, `)})`);
   }
-  // housekeeping: forget resolved rows after 30 days, expired sessions immediately
+  // Housekeeping also runs when the queue is idle: old purge rows after 30 days, expired sessions immediately.
   await db().delete(s.purgeQueue).where(lt(s.purgeQueue.createdAt, now - 30 * 86400_000));
   await db().delete(s.sessions).where(lt(s.sessions.expiresAt, now));
   return ok ? rows.length : 0;

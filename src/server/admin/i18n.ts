@@ -118,6 +118,11 @@ const S = {
   errEmail: ['Adresa de e-mail nu este validă.', 'Ungültige E-Mail-Adresse.'],
   errSlugTaken: ['Această adresă este deja folosită.', 'Diese Adresse ist bereits vergeben.'],
   errSlug: ['Doar litere mici, cifre și cratime.', 'Nur Kleinbuchstaben, Ziffern und Bindestriche.'],
+  r_fromTargeted: [
+    'Această adresă este deja ținta unei redirecționări. Modificați mai întâi regula existentă pentru a evita un lanț de redirecționări.',
+    'Diese Adresse ist bereits das Ziel einer Weiterleitung. Ändern Sie zuerst die bestehende Regel, um eine Weiterleitungskette zu vermeiden.',
+  ],
+  msg_markRead: ['Marchează ca citit', 'Als gelesen markieren'],
   errAcademicYear: ['Anul școlar în forma 2025-2026.', 'Schuljahr im Format 2025-2026.'],
   errBannerUntil: ['Bannerul are nevoie de text și de o dată de încheiere.', 'Das Banner benötigt einen Text und ein Enddatum.'],
   errJson: ['JSON invalid.', 'Ungültiges JSON.'],

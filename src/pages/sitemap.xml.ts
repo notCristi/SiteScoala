@@ -1,9 +1,9 @@
 /** XML sitemap with hreflang alternates for every public URL (static sections + all published entities). */
 import type { APIRoute } from 'astro';
-import { eq } from 'drizzle-orm';
 import { LOCALES, LOCALE_META } from '~/i18n/locales';
-import { ROUTES, url, GUIDE_SLUGS, type RouteId } from '~/i18n/routes';
+import { ROUTES, url, type RouteId } from '~/i18n/routes';
 import { db, schema as s } from '~/server/db';
+import { publicVisibility } from '~/server/content';
 
 // the search page is noindex: not listed
 const STATIC: RouteId[] = (Object.keys(ROUTES) as RouteId[]).filter((id) => id !== 'search' && !Object.values(ROUTES[id]).some((p) => p.includes(':')));
@@ -12,17 +12,18 @@ const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export const GET: APIRoute = async ({ site, cache }) => {
   const origin = (site?.origin ?? 'https://liceulhonterusbrasov.ro').replace(/\/$/, '');
   const d = db();
-  const P = 'published' as const;
-  const [news, projects, life, galleries] = await d.batch([
-    d.select({ slug: s.announcements.slug, at: s.announcements.updatedAt }).from(s.announcements).where(eq(s.announcements.status, P)),
-    d.select({ slug: s.projects.slug, at: s.projects.updatedAt }).from(s.projects).where(eq(s.projects.status, P)),
-    d.select({ slug: s.studentLife.slug, at: s.studentLife.updatedAt }).from(s.studentLife).where(eq(s.studentLife.status, P)),
-    d.select({ slug: s.galleries.slug }).from(s.galleries),
+  const now = Date.now();
+  const [news, projects, life, galleries, guides] = await d.batch([
+    d.select({ slug: s.announcements.slug, at: s.announcements.updatedAt }).from(s.announcements).where(publicVisibility(s.announcements, now)),
+    d.select({ slug: s.projects.slug, at: s.projects.updatedAt }).from(s.projects).where(publicVisibility(s.projects, now)),
+    d.select({ slug: s.studentLife.slug, at: s.studentLife.updatedAt }).from(s.studentLife).where(publicVisibility(s.studentLife, now)),
+    d.select({ slug: s.galleries.slug }).from(s.galleries).where(publicVisibility(s.galleries, now)),
+    d.select({ kind: s.guides.kind }).from(s.guides).where(publicVisibility(s.guides, now)),
   ]);
   type Entry = { id: RouteId; params?: Record<string, string>; at?: number | null };
   const entries: Entry[] = [
     ...STATIC.map((id) => ({ id })),
-    ...(Object.keys(GUIDE_SLUGS) as string[]).map((kind) => ({ id: 'guide' as RouteId, params: { kind } })),
+    ...guides.map(({ kind }) => ({ id: 'guide' as RouteId, params: { kind } })),
     ...news.map((n) => ({ id: 'article' as RouteId, params: { slug: n.slug }, at: n.at })),
     ...projects.map((n) => ({ id: 'project' as RouteId, params: { slug: n.slug }, at: n.at })),
     ...life.map((n) => ({ id: 'lifeEntry' as RouteId, params: { slug: n.slug }, at: n.at })),

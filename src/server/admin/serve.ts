@@ -2,7 +2,7 @@
  * Delivery of R2 objects for /files/* and /img/* (docs/04 §6.4 "Serving") and the admin preview.
  *
  * Public delivery is gated by the database, not just by the key pattern:
- *  - /files/<key> only for a document that is currently PUBLISHED (documents.r2_key, status 'published');
+ *  - /files/<key> only for a published document whose publication time has arrived;
  *  - /img/<key>   only for a variant referenced by a media_assets row.
  * A replaced, deleted, unpublished or draft file therefore 404s at once in the Worker. The edge copy is
  * tagged per object (`objectTag`) and purged on every change (purge.ts `purgeObjects`); browsers keep a copy
@@ -13,6 +13,7 @@ import type { APIContext } from 'astro';
 import { env } from 'cloudflare:workers';
 import { and, eq, or, sql } from 'drizzle-orm';
 import { db, schema as s } from '../db';
+import { publicVisibility } from '../content';
 import { mimeForExt } from './upload';
 import { objectTag } from './purge';
 
@@ -28,7 +29,8 @@ async function isPublic(prefix: 'files' | 'img', key: string): Promise<boolean> 
     const [d] = await db()
       .select({ id: s.documents.id })
       .from(s.documents)
-      .where(and(eq(s.documents.r2Key, key), eq(s.documents.status, 'published')))
+      // Expiry removes listings, not access to an already published document's permalink.
+      .where(and(eq(s.documents.r2Key, key), publicVisibility(s.documents)))
       .limit(1);
     return !!d;
   }

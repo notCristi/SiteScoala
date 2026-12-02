@@ -1,10 +1,10 @@
 ---
 /** Redirects (admin only): legacy URLs → new pages; hits are counted by the middleware. */
-import { and, desc, eq, inArray, like, ne, or } from 'drizzle-orm';
+import { desc, eq, like, or } from 'drizzle-orm';
 import Admin from '~/layouts/Admin.astro';
 import Flash from '~/components/admin/Flash.astro';
 import { db, schema as s } from '~/server/db';
-import { normalizePath } from '~/server/redirects';
+import { localRedirectPaths, normalizePath } from '~/server/redirects';
 import { audit, can } from '~/server/admin/audit';
 import { purge } from '~/server/admin/purge';
 import { translator } from '~/server/admin/i18n';
@@ -31,6 +31,8 @@ if (Astro.request.method === 'POST') {
   }
   const rawFrom = str(fd.get('from'), 500);
   const to = str(fd.get('to'), 500);
+  const origins = [Astro.url.origin, ...(Astro.site ? [Astro.site.origin] : [])];
+  const targets = localRedirectPaths(to, origins);
   const code = [301, 302, 307, 308].includes(Number(fd.get('code'))) ? Number(fd.get('code')) : 301;
   const note = str(fd.get('note'), 200) || null;
   draft = { from: rawFrom, to, code, note: note ?? '' };
@@ -45,7 +47,7 @@ if (Astro.request.method === 'POST') {
     }
   }
   if (!from.startsWith('/') || from.startsWith('//') || !isSafeRedirectTarget(to)) error = 'errUrl';
-  else if (normalizePath(to) === from) error = 'r_loop';
+  else if (targets.includes(from)) error = 'r_loop';
   else {
     const kind = await redirectSourceKind(from);
     if (kind === 'live') error = 'r_fromLive';
@@ -55,31 +57,25 @@ if (Astro.request.method === 'POST') {
     const [clash] = await db().select().from(s.redirects).where(eq(s.redirects.fromPath, from)).limit(1);
     if (clash && clash.id !== id) error = 'errSlugTaken';
   }
-  if (!error && to.startsWith('/')) {
-    // no chains: the target must be final. Point the rule at the final address instead.
-    const u = new URL(to, 'https://x.invalid');
-    const [next] = await db().select().from(s.redirects).where(eq(s.redirects.fromPath, normalizePath(u.pathname, u.search))).limit(1);
-    if (next && next.id !== id) {
+  if (!error) {
+    const rules = await db().select().from(s.redirects);
+    const otherRules = rules.filter((r) => r.id !== id);
+    // Check both directions: adding a new source can also turn an existing rule into a chain.
+    const next = otherRules.find((r) => targets.includes(r.fromPath));
+    const incoming = otherRules.find((r) => localRedirectPaths(r.toPath, origins).includes(from));
+    if (next) {
       error = 'r_toRedirected';
       errorDetail = next.toPath;
+    } else if (incoming) {
+      error = 'r_fromTargeted';
+      errorDetail = incoming.fromPath;
     }
   }
   if (!error) {
     if (id) await db().update(s.redirects).set({ fromPath: from, toPath: to, code, note }).where(eq(s.redirects.id, id));
     else await db().insert(s.redirects).values({ fromPath: from, toPath: to, code, note });
-    // no chains: rules that pointed at the old address (which is not a live page — checked above) now point
-    // straight at the new target. This is reported to the editor, never done silently.
-    const chained = await db()
-      .select({ id: s.redirects.id, fromPath: s.redirects.fromPath })
-      .from(s.redirects)
-      .where(and(or(eq(s.redirects.toPath, from), eq(s.redirects.toPath, rawFrom)), ne(s.redirects.fromPath, from)));
-    if (chained.length) await db().update(s.redirects).set({ toPath: to }).where(inArray(s.redirects.id, chained.map((c) => c.id)));
-    await audit(Astro, id ? 'update' : 'create', 'redirects', id ?? from, `${from} → ${to}${chained.length ? ` (+${chained.length} re-pointed)` : ''}`);
+    await audit(Astro, id ? 'update' : 'create', 'redirects', id ?? from, `${from} → ${to}`);
     await purge(Astro, [], ['notfound']);
-    if (chained.length) {
-      const list = encodeURIComponent(chained.map((c) => c.fromPath).slice(0, 20).join('\n'));
-      return Astro.redirect(`/admin/redirectionari?ok=r_repointed&list=${list}`, 303);
-    }
     return Astro.redirect('/admin/redirectionari?ok=okSaved', 303);
   }
 }
@@ -94,18 +90,12 @@ const rows = await db()
 const editing = edit ? rows.find((r) => r.id === edit) ?? (await db().select().from(s.redirects).where(eq(s.redirects.id, edit)))[0] : undefined;
 if (editing && !draft.from) draft = { from: editing.fromPath, to: editing.toPath, code: editing.code, note: editing.note ?? '' };
 const flash = flashFrom(Astro.url);
-const repointed = flash.ok === 'r_repointed' ? (Astro.url.searchParams.get('list') ?? '').slice(0, 4000).split('\n').filter(Boolean) : [];
 ---
 
 <Admin title={t('redirects')} active="redirectionari">
   <header class="adm-head"><h1>{t('redirects')}</h1></header>
   <Flash t={t} ok={flash.ok} err={error || flash.err} />
   {errorDetail && <p class="flash flash--error"><code>{errorDetail}</code></p>}
-  {repointed.length > 0 && (
-    <ul class="flash list-plain">
-      {repointed.map((p) => <li><code>{p}</code></li>)}
-    </ul>
-  )}
   <form method="post" class="card" style="margin-bottom: var(--s-5)">
     <h2>{editing ? t('edit') : t('r_add')}</h2>
     <input type="hidden" name="_csrf" value={user.csrf} />
