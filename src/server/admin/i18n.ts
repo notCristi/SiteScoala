@@ -122,7 +122,6 @@ const S = {
     'Această adresă este deja ținta unei redirecționări. Modificați mai întâi regula existentă pentru a evita un lanț de redirecționări.',
     'Diese Adresse ist bereits das Ziel einer Weiterleitung. Ändern Sie zuerst die bestehende Regel, um eine Weiterleitungskette zu vermeiden.',
   ],
-  msg_markRead: ['Marchează ca citit', 'Als gelesen markieren'],
   errAcademicYear: ['Anul școlar în forma 2025-2026.', 'Schuljahr im Format 2025-2026.'],
   errBannerUntil: ['Bannerul are nevoie de text și de o dată de încheiere.', 'Das Banner benötigt einen Text und ein Enddatum.'],
   errJson: ['JSON invalid.', 'Ungültiges JSON.'],
