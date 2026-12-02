@@ -182,40 +182,50 @@ const backHref = def.parent && parentId ? `/admin/${def.parent.entity}/${parentI
     def.key === 'galerii' && id && (
       <section data-gallery={id}>
         <h2 class="sec">{t('g_items')}</h2>
-        {galleryItems.length > 0 && (
-          <div class="table-wrap">
-            <table class="t" id="gal-items" data-reorder="galerie">
-              <tbody>
-                {galleryItems.map(({ media }) => (
-                  <tr data-id={media.id}>
-                    <td>
-                      <button type="button" class="handle" draggable="true" data-handle aria-hidden="true" tabindex="-1">
-                        ⠿
-                      </button>
-                      <button type="button" class="btn btn--sm btn--quiet" data-up aria-label={t('moveUp')}>
-                        ▲
-                      </button>
-                      <button type="button" class="btn btn--sm btn--quiet" data-down aria-label={t('moveDown')}>
-                        ▼
-                      </button>
-                    </td>
-                    <td>
-                      <img src={mediaThumb(media)} alt="" width="120" height="80" style="width:120px;height:80px;object-fit:cover" loading="lazy" />
-                    </td>
-                    <td class="title">
-                      <a href={`/admin/media/${media.id}`}>{media.altRo || t('m_noAlt')}</a>
-                    </td>
-                    <td>
-                      <button type="button" class="btn btn--sm btn--danger" data-gallery-remove={media.id}>
-                        {t('remove')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div class="table-wrap">
+          <table class="t" id="gal-items" data-reorder="galerie">
+            <tbody>
+              {galleryItems.map(({ media }) => (
+                <tr data-id={media.id}>
+                  <td>
+                    <button type="button" class="handle" draggable="true" data-handle aria-hidden="true" tabindex="-1">
+                      ⠿
+                    </button>
+                    <button type="button" class="btn btn--sm btn--quiet" data-up aria-label={t('moveUp')}>
+                      ▲
+                    </button>
+                    <button type="button" class="btn btn--sm btn--quiet" data-down aria-label={t('moveDown')}>
+                      ▼
+                    </button>
+                  </td>
+                  <td>
+                    <img src={mediaThumb(media)} alt="" width="120" height="80" style="width:120px;height:80px;object-fit:cover" loading="lazy" />
+                  </td>
+                  <td class="title">
+                    <a href={`/admin/media/${media.id}`}>{media.altRo || t('m_noAlt')}</a>
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn--sm btn--danger" data-gallery-remove={media.id}>
+                      {t('remove')}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <template data-gallery-row>
+          <tr>
+            <td>
+              <button type="button" class="handle" draggable="true" data-handle aria-hidden="true" tabindex="-1">⠿</button>
+              <button type="button" class="btn btn--sm btn--quiet" data-up aria-label={t('moveUp')}>▲</button>
+              <button type="button" class="btn btn--sm btn--quiet" data-down aria-label={t('moveDown')}>▼</button>
+            </td>
+            <td><img alt="" width="120" height="80" style="width:120px;height:80px;object-fit:cover" loading="lazy" /></td>
+            <td class="title"><a /></td>
+            <td><button type="button" class="btn btn--sm btn--danger" data-gallery-remove>{t('remove')}</button></td>
+          </tr>
+        </template>
         <p class="btn-row" style="margin-top: var(--s-3)">
           <button type="button" class="btn btn--primary" data-save-order hidden>
             {t('saveOrder')}

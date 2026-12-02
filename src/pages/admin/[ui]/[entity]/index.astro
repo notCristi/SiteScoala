@@ -115,7 +115,7 @@ const listColField = listCol ? def.fields.find((f) => f.name === listCol.name) :
               <tr data-id={String(r.id)}>
                 {orderable && (
                   <td>
-                    <button type="button" class="handle" draggable="true" data-handle aria-label={t('moveUp')} title="▲▼">
+                    <button type="button" class="handle" draggable="true" data-handle aria-hidden="true" tabindex="-1" title="▲▼">
                       ⠿
                     </button>
                     <button type="button" class="btn btn--sm btn--quiet" data-up aria-label={t('moveUp')}>

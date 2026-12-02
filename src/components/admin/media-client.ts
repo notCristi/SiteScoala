@@ -110,15 +110,25 @@ const list = document.querySelector<HTMLElement>('[data-upload-list]');
 const tpl = document.querySelector<HTMLTemplateElement>('#upl-tpl');
 const goBtn = document.querySelector<HTMLButtonElement>('[data-upload-go]');
 const queue: { file: File; el: HTMLElement }[] = [];
+let nextUploadId = 0;
 picker?.addEventListener('change', () => {
   for (const file of picker.files ?? []) {
     const el = tpl!.content.firstElementChild!.cloneNode(true) as HTMLElement;
     const img = el.querySelector('img')!;
     img.src = URL.createObjectURL(file);
     el.querySelector('[data-name]')!.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
-    const k = queue.length;
+    const k = nextUploadId++;
     el.querySelectorAll<HTMLInputElement>('[id]').forEach((i) => (i.id = `${i.id}-${k}`));
     el.querySelectorAll<HTMLLabelElement>('label[for]').forEach((l) => (l.htmlFor = `${l.htmlFor}-${k}`));
+    const alt = el.querySelector<HTMLInputElement>('input[name="altRo"]')!;
+    const altErr = el.querySelector<HTMLElement>('[data-alt-err]')!;
+    altErr.id = `u-alt-err-${k}`;
+    alt.setAttribute('aria-describedby', altErr.id);
+    alt.addEventListener('input', () => {
+      if (!alt.value.trim()) return;
+      alt.removeAttribute('aria-invalid');
+      altErr.hidden = true;
+    });
     el.querySelector('[data-remove]')?.addEventListener('click', () => {
       el.remove();
       const i = queue.findIndex((q) => q.el === el);
@@ -192,12 +202,30 @@ if (focal) {
     dot.style.left = `${Number(fx.value) * 100}%`;
     dot.style.top = `${Number(fy.value) * 100}%`;
   };
+  const changed = () => {
+    place();
+    fx.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   place();
-  focal.addEventListener('click', (e) => {
+  const point = (e: MouseEvent) => {
     const r = focal.getBoundingClientRect();
     fx.value = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)).toFixed(3);
     fy.value = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)).toFixed(3);
-    place();
+    changed();
+  };
+  focal.addEventListener('click', point);
+  focal.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // Avoid dragging the image instead of the focal point.
+    focal.focus();
+    focal.setPointerCapture(e.pointerId);
+    point(e);
+  });
+  focal.addEventListener('pointermove', (e) => {
+    if (focal.hasPointerCapture(e.pointerId)) point(e);
+  });
+  focal.addEventListener('pointerup', (e) => {
+    if (focal.hasPointerCapture(e.pointerId)) focal.releasePointerCapture(e.pointerId);
   });
   focal.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 0.1 : 0.02;
@@ -206,6 +234,6 @@ if (focal) {
     e.preventDefault();
     fx.value = Math.min(1, Math.max(0, Number(fx.value) + d[0]!)).toFixed(3);
     fy.value = Math.min(1, Math.max(0, Number(fy.value) + d[1]!)).toFixed(3);
-    place();
+    changed();
   });
 }

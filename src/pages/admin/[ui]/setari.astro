@@ -1,6 +1,5 @@
 ---
 /** Site settings (admin only): contact block, external links, home hero image, cache. */
-import { eq } from 'drizzle-orm';
 import Admin from '~/layouts/Admin.astro';
 import Flash from '~/components/admin/Flash.astro';
 import MediaPicker from '~/components/admin/MediaPicker.astro';
@@ -17,6 +16,7 @@ const t = translator(user.uiLocale);
 if (!can(user, 'admin')) return Astro.redirect('/admin?err=errForbidden', 303);
 const URL_RE = /^https?:\/\/[^\s<>"]+$/i;
 const errors: Record<string, string> = {};
+let submitted: FormData | undefined;
 
 if (Astro.request.method === 'POST') {
   const fd = await readForm(Astro.request);
@@ -26,6 +26,7 @@ if (Astro.request.method === 'POST') {
     await audit(Astro, 'purge_all', 'settings', null);
     return Astro.redirect(`/admin/setari?ok=${ok ? 'set_purged' : 'set_purgeQueued'}`, 303);
   }
+  submitted = fd;
   const url = (k: string) => {
     const v = str(fd.get(k), 500);
     if (v && !URL_RE.test(v)) errors[k] = 'errUrl';
@@ -34,6 +35,7 @@ if (Astro.request.method === 'POST') {
   const email = str(fd.get('email'), 200);
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = 'errEmail';
   const admissionsEmail = str(fd.get('admissionsEmail'), 200);
+  if (admissionsEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(admissionsEmail)) errors.admissionsEmail = 'errEmail';
   const contact = {
     street: str(fd.get('street'), 200),
     postalCode: str(fd.get('postalCode'), 20),
@@ -73,8 +75,10 @@ if (Astro.request.method === 'POST') {
   }
 }
 const st = await getSettings();
-const media = await mediaLite([st.hero.mediaId]);
-const [heroRow] = st.hero.mediaId ? await db().select({ id: s.mediaAssets.id }).from(s.mediaAssets).where(eq(s.mediaAssets.id, st.hero.mediaId)) : [];
+// Render the original strings on failure, including empty fields and invalid URLs.
+const value = (key: string, saved?: string | number) => submitted ? String(submitted.get(key) ?? '') : (saved ?? '');
+const heroId = String(value('heroMediaId', st.hero.mediaId));
+const media = await mediaLite([heroId]);
 const c = st.contact;
 const flash = flashFrom(Astro.url);
 const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
@@ -83,29 +87,29 @@ const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
 <Admin title={t('settings')} active="setari">
   <header class="adm-head"><h1>{t('settings')}</h1></header>
   <Flash t={t} ok={flash.ok} err={Object.keys(errors).length ? 'errorsTitle' : flash.err} />
-  <form method="post" class="edit">
+  <form method="post" class="edit" data-dirty-guard>
     <input type="hidden" name="_csrf" value={user.csrf} />
     <div class="edit__main">
       <fieldset class="card">
         <legend>{t('set_contact')}</legend>
         <div class="grid-2">
-          <div class="f"><label for="street">{t('set_street')}</label><input type="text" id="street" name="street" value={c.street} /></div>
-          <div class="f"><label for="postalCode">{t('set_postal')}</label><input type="text" id="postalCode" name="postalCode" value={c.postalCode} /></div>
-          <div class="f"><label for="city">{t('set_city')}</label><input type="text" id="city" name="city" value={c.city} /></div>
-          <div class="f"><label for="fax">{t('set_fax')}</label><input type="text" id="fax" name="fax" value={c.fax ?? ''} /></div>
-          <div class="f"><label for="email">{t('set_email')}</label><input type="email" id="email" name="email" value={c.email} aria-invalid={errors.email ? 'true' : undefined} />{errText('email') && <p class="err">{errText('email')}</p>}</div>
-          <div class="f"><label for="admissionsEmail">{t('set_admEmail')}</label><input type="email" id="admissionsEmail" name="admissionsEmail" value={c.admissionsEmail ?? ''} /></div>
+          <div class="f"><label for="street">{t('set_street')}</label><input type="text" id="street" name="street" value={value('street', c.street)} /></div>
+          <div class="f"><label for="postalCode">{t('set_postal')}</label><input type="text" id="postalCode" name="postalCode" value={value('postalCode', c.postalCode)} /></div>
+          <div class="f"><label for="city">{t('set_city')}</label><input type="text" id="city" name="city" value={value('city', c.city)} /></div>
+          <div class="f"><label for="fax">{t('set_fax')}</label><input type="text" id="fax" name="fax" value={value('fax', c.fax)} /></div>
+          <div class="f"><label for="email">{t('set_email')}</label><input type="email" id="email" name="email" value={value('email', c.email)} aria-invalid={errors.email ? 'true' : undefined} aria-describedby={errors.email ? 'email-err' : undefined} />{errText('email') && <p class="err" id="email-err">{errText('email')}</p>}</div>
+          <div class="f"><label for="admissionsEmail">{t('set_admEmail')}</label><input type="email" id="admissionsEmail" name="admissionsEmail" value={value('admissionsEmail', c.admissionsEmail)} aria-invalid={errors.admissionsEmail ? 'true' : undefined} aria-describedby={errors.admissionsEmail ? 'admissionsEmail-err' : undefined} />{errText('admissionsEmail') && <p class="err" id="admissionsEmail-err">{errText('admissionsEmail')}</p>}</div>
         </div>
-        <div class="f"><label for="phones">{t('set_phones')}</label><textarea id="phones" name="phones" rows="3">{c.phones.join('\n')}</textarea></div>
+        <div class="f"><label for="phones">{t('set_phones')}</label><textarea id="phones" name="phones" rows="3">{value('phones', c.phones.join('\n'))}</textarea></div>
         <div class="grid-2">
           {(['ro', 'de', 'en'] as const).map((l) => (
-            <div class="f"><label for={`hours_${l}`}>{t('set_hours')} <span class="lang-tag">· {l.toUpperCase()}</span></label><input type="text" id={`hours_${l}`} name={`hours_${l}`} value={c.hours?.[l] ?? ''} lang={l} /></div>
+            <div class="f"><label for={`hours_${l}`}>{t('set_hours')} <span class="lang-tag">· {l.toUpperCase()}</span></label><input type="text" id={`hours_${l}`} name={`hours_${l}`} value={value(`hours_${l}`, c.hours?.[l])} lang={l} /></div>
           ))}
         </div>
-        <div class="f"><label for="mapUrl">{t('set_map')}</label><input type="text" inputmode="url" id="mapUrl" name="mapUrl" value={c.mapUrl} />{errText('mapUrl') && <p class="err">{errText('mapUrl')}</p>}</div>
+        <div class="f"><label for="mapUrl">{t('set_map')}</label><input type="text" inputmode="url" id="mapUrl" name="mapUrl" value={value('mapUrl', c.mapUrl)} aria-invalid={errors.mapUrl ? 'true' : undefined} aria-describedby={errors.mapUrl ? 'mapUrl-err' : undefined} />{errText('mapUrl') && <p class="err" id="mapUrl-err">{errText('mapUrl')}</p>}</div>
         <div class="grid-2">
-          <div class="f"><label for="lat">Lat</label><input type="text" inputmode="decimal" id="lat" name="lat" value={c.lat} /></div>
-          <div class="f"><label for="lng">Lng</label><input type="text" inputmode="decimal" id="lng" name="lng" value={c.lng} /></div>
+          <div class="f"><label for="lat">{t('set_latitude')}</label><input type="text" inputmode="decimal" id="lat" name="lat" value={value('lat', c.lat)} /></div>
+          <div class="f"><label for="lng">{t('set_longitude')}</label><input type="text" inputmode="decimal" id="lng" name="lng" value={value('lng', c.lng)} /></div>
         </div>
       </fieldset>
       <fieldset class="card">
@@ -119,7 +123,7 @@ const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
             ['instagram', 'Instagram'],
           ] as const
         ).map(([k, label]) => (
-          <div class="f"><label for={k}>{label}</label><input type="text" inputmode="url" id={k} name={k} value={(st.links as Record<string, string | undefined>)[k] ?? ''} aria-invalid={errors[k] ? 'true' : undefined} />{errText(k) && <p class="err">{errText(k)}</p>}</div>
+          <div class="f"><label for={k}>{label}</label><input type="text" inputmode="url" id={k} name={k} value={value(k, (st.links as Record<string, string | undefined>)[k])} aria-invalid={errors[k] ? 'true' : undefined} aria-describedby={errors[k] ? `${k}-err` : undefined} />{errText(k) && <p class="err" id={`${k}-err`}>{errText(k)}</p>}</div>
         ))}
       </fieldset>
     </div>
@@ -130,7 +134,7 @@ const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
       <section class="card">
         <div class="f">
           <span class="lbl">{t('set_hero')}</span>
-          <MediaPicker name="heroMediaId" value={heroRow ? (st.hero.mediaId ?? '') : ''} media={st.hero.mediaId ? media.get(st.hero.mediaId) : undefined} t={t} />
+          <MediaPicker name="heroMediaId" value={heroId} media={media.get(heroId)} t={t} />
         </div>
       </section>
     </aside>

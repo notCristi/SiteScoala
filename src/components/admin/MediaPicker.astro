@@ -21,6 +21,6 @@ const { name, value, media, t, disabled } = Astro.props;
   <div class="btn-row">
     <button type="button" class="btn btn--sm" data-pick-media disabled={disabled}>{t('m_pick')}</button>
     <button type="button" class="btn btn--sm btn--quiet" data-clear disabled={disabled}>{t('remove')}</button>
-    {value && <a class="btn btn--sm btn--quiet" href={`/admin/media/${value}`} data-edit-link>{t('edit')}</a>}
+    <a class="btn btn--sm btn--quiet" href={value ? `/admin/media/${value}` : undefined} hidden={!value} data-edit-link>{t('edit')}</a>
   </div>
 </div>
