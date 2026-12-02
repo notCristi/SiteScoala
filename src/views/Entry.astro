@@ -7,6 +7,7 @@ import Fleuron from '~/components/svg/Fleuron.astro';
 import Icon from '~/components/svg/Icon.astro';
 import { pick } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
+import { ui } from '~/i18n/ui';
 import { caption, creditLine } from '~/lib/media';
 import { getMedia, type Life, type Project } from '~/server/content';
 import type { ViewProps } from './types';
@@ -51,7 +52,7 @@ const parent = isProject
           </dl>
         )
       }
-      {isProject && e.externalUrl && <a class="link-arrow" href={e.externalUrl} target="_blank" rel="noopener">{locale === 'ro' ? 'Pagina proiectului' : locale === 'de' ? 'Projektseite' : 'Project website'}<Icon name="external" /></a>}
+      {isProject && e.externalUrl && <a class="link-arrow" href={e.externalUrl} target="_blank" rel="noopener">{locale === 'ro' ? 'Pagina proiectului' : locale === 'de' ? 'Projektseite' : 'Project website'}<Icon name="external" /><span class="vh">{ui(locale, 'external')}</span></a>}
       <p><a class="link-arrow" href={url(parent.route, locale)}><Icon name="arrow-left" />{parent.label}</a></p>
     </aside>
   </div>

@@ -53,7 +53,7 @@ export interface FieldDef {
   /** i18n key prefix for option labels, e.g. 'ann_type_' → ann_type_news */
   optionPrefix?: string;
   /** option labels that are not translated (academic terms, kinds) */
-  optionLabels?: Record<string, string>;
+  optionLabels?: Record<string, OptionLabel>;
   place: Place;
   adminOnly?: boolean;
   /** for markdown: column base for rendered HTML (bodyMd → bodyHtml) */
@@ -80,9 +80,9 @@ export interface EntityDef {
   orderable?: boolean;
   sort: 'sortOrder' | 'updated' | 'published' | 'year' | 'sortName';
   fields: FieldDef[];
-  filters?: { name: string; options: readonly string[]; optionPrefix?: string; optionLabels?: Record<string, string> }[];
+  filters?: { name: string; options: readonly string[]; optionPrefix?: string; optionLabels?: Record<string, OptionLabel> }[];
   /** extra column shown in the list (non-localized select) */
-  listColumn?: { name: string; optionPrefix?: string; optionLabels?: Record<string, string> };
+  listColumn?: { name: string; optionPrefix?: string; optionLabels?: Record<string, OptionLabel> };
   /** hidden from the sidebar (sub-entities like guide steps) */
   hidden?: boolean;
   /** parent relation for sub-entities */
@@ -97,17 +97,20 @@ const MD = (label = 'f_body'): FieldDef => ({ name: 'bodyMd', htmlName: 'bodyHtm
 const SLUG: FieldDef = { name: 'slug', type: 'slug', label: 'f_slug', help: 'f_slugHelp', place: 'advanced', max: 80 };
 const PUB: FieldDef = { name: 'publishedAt', type: 'datetime', label: 'f_publishedAt', help: 'f_publishedAtHelp', place: 'side' };
 const ORDER: FieldDef = { name: 'sortOrder', type: 'number', label: 'f_sortOrder', place: 'advanced' };
+/** A fixed label, or [Romanian, German] for the admin's two interface languages. */
+export type OptionLabel = string | readonly [string, string];
+
 const COVER: FieldDef = { name: 'coverMediaId', type: 'media', label: 'f_cover', place: 'side' };
 
-const GUIDE_LABELS: Record<string, string> = {
-  pregatitoare: 'Clasa pregătitoare',
-  'clasa-v': 'Clasa a V-a',
-  'clasa-ix': 'Clasa a IX-a',
-  transfer: 'Transferuri',
-  'evaluare-nationala': 'Evaluarea Națională',
-  bacalaureat: 'Bacalaureat',
+const GUIDE_LABELS: Record<string, OptionLabel> = {
+  pregatitoare: ['Clasa pregătitoare', 'Vorbereitungsklasse'],
+  'clasa-v': ['Clasa a V-a', '5. Klasse'],
+  'clasa-ix': ['Clasa a IX-a', '9. Klasse'],
+  transfer: ['Transferuri', 'Schulwechsel'],
+  'evaluare-nationala': ['Evaluarea Națională', 'Nationale Evaluierung'],
+  bacalaureat: ['Bacalaureat', 'Abitur (Bacalaureat)'],
   dsd: 'DSD',
-  olimpiade: 'Olimpiade',
+  olimpiade: ['Olimpiade', 'Olympiaden'],
 };
 const PROJECT_LABELS: Record<string, string> = {
   erasmus: 'Erasmus+',
@@ -131,23 +134,24 @@ const LIFE_LABELS: Record<string, string> = {
   voluntariat: 'Voluntariat / Ehrenamt',
   alte: 'Altele / Sonstiges',
 };
-export const CATEGORY_LABELS_RO: Record<string, string> = {
-  regulamente: 'Regulamente (ROFUIP, ROI, statut)',
-  strategie: 'Strategie (PDI, PAS, plan managerial)',
-  rapoarte: 'Rapoarte (raport anual, CEAC)',
-  oferta: 'Oferta educațională (CDȘ)',
-  admitere: 'Admitere și înscrieri',
-  examene: 'Examene',
-  buget: 'Buget și salarizare',
-  declaratii: 'Declarații de avere și interese',
-  posturi: 'Posturi și concursuri',
-  dezbateri: 'Dezbateri publice',
-  achizitii: 'Achiziții publice',
-  formulare: 'Formulare și cereri',
-  burse: 'Burse',
-  calendar: 'Structura anului școlar',
-  gdpr: 'Protecția datelor (GDPR)',
-  alte: 'Alte documente',
+/** Admin labels of document categories: [Romanian, German] (the public site uses lib/documents CATEGORY_LABELS). */
+export const CATEGORY_LABELS_RO: Record<string, OptionLabel> = {
+  regulamente: ['Regulamente (ROFUIP, ROI, statut)', 'Ordnungen (ROFUIP, ROI, Statut)'],
+  strategie: ['Strategie (PDI, PAS, plan managerial)', 'Strategie (PDI, PAS, Managementplan)'],
+  rapoarte: ['Rapoarte (raport anual, CEAC)', 'Berichte (Jahresbericht, CEAC)'],
+  oferta: ['Oferta educațională (CDȘ)', 'Bildungsangebot (CDȘ)'],
+  admitere: ['Admitere și înscrieri', 'Aufnahme und Anmeldung'],
+  examene: ['Examene', 'Prüfungen'],
+  buget: ['Buget și salarizare', 'Haushalt und Gehälter'],
+  declaratii: ['Declarații de avere și interese', 'Vermögens- und Interessenerklärungen'],
+  posturi: ['Posturi și concursuri', 'Stellen und Auswahlverfahren'],
+  dezbateri: ['Dezbateri publice', 'Öffentliche Konsultationen'],
+  achizitii: ['Achiziții publice', 'Öffentliche Beschaffung'],
+  formulare: ['Formulare și cereri', 'Formulare und Anträge'],
+  burse: ['Burse', 'Stipendien'],
+  calendar: ['Structura anului școlar', 'Gliederung des Schuljahres'],
+  gdpr: ['Protecția datelor (GDPR)', 'Datenschutz (DSGVO)'],
+  alte: ['Alte documente', 'Sonstige Dokumente'],
 };
 
 export const ENTITIES: EntityDef[] = [

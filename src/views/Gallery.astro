@@ -27,8 +27,9 @@ const galLabel = ({ ro: 'Galerie', de: 'Galerie', en: 'Gallery' } as const)[loca
         ) : (
           <li>
             <figure>
-              <a href={imageSources(m).src} class="plate" target="_blank">
+              <a href={imageSources(m).src} class="plate" target="_blank" rel="noopener" data-astro-prefetch="false">
                 <Picture media={m} locale={locale} sizes="(min-width: 60rem) 30rem, calc(100vw - 3rem)" />
+                <span class="vh">{({ ro: '(imaginea mărită se deschide într-o filă nouă)', de: '(Großansicht öffnet in neuem Tab)', en: '(full size opens in a new tab)' } as const)[locale]}</span>
               </a>
               {(caption(m, locale) || m.credit) && (
                 <figcaption>
@@ -56,5 +57,9 @@ const galLabel = ({ ro: 'Galerie', de: 'Galerie', en: 'Gallery' } as const)[loca
   }
   .photos a {
     display: block;
+  }
+  /* videos span every column of the masonry instead of being squeezed into one */
+  .photos li.wide {
+    column-span: all;
   }
 </style>

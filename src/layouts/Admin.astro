@@ -117,7 +117,7 @@ const other = user.uiLocale === 'de' ? 'ro' : 'de';
       <div class="adm-main">
         <div class="adm-util">
           <a href={`/admin/ui?l=${other}&next=${encodeURIComponent(here)}`} lang={other} hreflang={other}>{other === 'de' ? 'Deutsch' : 'Română'}</a>
-          <a href="/ro/" target="_blank" rel="noopener">{t('viewSite')}</a>
+          <a href={`/${user.uiLocale}/`} target="_blank" rel="noopener">{t('viewSite')}</a>
           <a href="/admin/cont">{user.name} · {t('account')}</a>
           <form method="post" action="/admin/logout">
             <input type="hidden" name="_csrf" value={user.csrf} />

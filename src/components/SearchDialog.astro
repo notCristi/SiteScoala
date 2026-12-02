@@ -84,6 +84,8 @@ const emptyHint = {
   function render() {
     const q = input.value.trim();
     active = -1;
+    // the previous result set is gone: never leave the combobox pointing at a removed option
+    input.removeAttribute('aria-activedescendant');
     if (q.length < 2) {
       list.innerHTML = '';
       status.textContent = dlg.dataset.hint!;
@@ -116,7 +118,7 @@ const emptyHint = {
           opts
             .map(
               (r) =>
-                `<li role="option" id="sr-${i}" data-i="${i++}" aria-selected="false"><a href="${esc(r.u)}"${r.x ? ' target="_blank" rel="noopener"' : ''} tabindex="-1"><span class="t">${esc(r.t)}</span>${r.s ? `<span class="s">${esc(r.s)}</span>` : ''}</a></li>`,
+                `<li role="none"><a role="option" id="sr-${i}" data-i="${i++}" aria-selected="false" href="${esc(r.u)}"${r.x ? ' target="_blank" rel="noopener"' : ''} tabindex="-1"><span class="t">${esc(r.t)}</span>${r.s ? `<span class="s">${esc(r.s)}</span>` : ''}</a></li>`,
             )
             .join('') +
           `</ul></li>`
@@ -146,7 +148,10 @@ const emptyHint = {
       dlg.close();
     } else if (e.key === 'Enter' && active >= 0) {
       e.preventDefault();
-      list.querySelector<HTMLAnchorElement>(`#sr-${active} a`)?.click();
+      const a = list.querySelector<HTMLAnchorElement>(`#sr-${active}`);
+      // a document opens in a new tab: close the dialog so the page is usable when the visitor comes back
+      if (a?.target === '_blank') dlg.close();
+      a?.click();
     }
   });
   dlg.querySelector('[data-search-close]')!.addEventListener('click', () => dlg.close());
@@ -283,7 +288,7 @@ const emptyHint = {
     text-transform: uppercase;
     color: var(--rubric);
   }
-  .search__results :global([role='option'] a) {
+  .search__results :global(a[role='option']) {
     display: flex;
     flex-direction: column;
     padding: 0.55rem var(--s-4);
@@ -300,8 +305,8 @@ const emptyHint = {
     font-size: 0.85rem;
     color: var(--ink-2);
   }
-  .search__results :global([aria-selected='true'] a),
-  .search__results :global([role='option'] a:hover) {
+  .search__results :global(a[aria-selected='true']),
+  .search__results :global(a[role='option']:hover) {
     background: var(--paper-sunk);
     border-left-color: var(--rubric);
   }

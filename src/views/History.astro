@@ -1,4 +1,5 @@
 ---
+import { hostOf } from '~/lib/url';
 /**
  * "Annales" — the 1388 → today timeline as a semantic <ol> with <time>, anchors per year (#1543),
  * era headings, an ink line that draws as you read, and the woodcut crown on highlights (AT-16).
@@ -28,13 +29,7 @@ const title = page ? pick(page, 'title', locale).value : ({ ro: 'Istorie', de: '
 const lead = page ? pick(page, 'lead', locale) : undefined;
 const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const SRC = { ro: 'Sursă', de: 'Quelle', en: 'Source' } as const;
-const host = (u: string) => {
-  try {
-    return new URL(u).hostname.replace(/^www\./, '');
-  } catch {
-    return u;
-  }
-};
+const host = hostOf;
 // sources are numbered through the whole page, like marginal notes in a printed annal
 let noteNo = 0;
 const noteOf = new Map(events.filter((e) => e.sourceUrl).map((e) => [e.id, ++noteNo]));

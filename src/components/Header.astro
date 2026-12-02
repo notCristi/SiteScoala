@@ -1,4 +1,5 @@
 ---
+import { telHref } from '~/lib/tel';
 import { LOCALES, LOCALE_META, type Locale } from '~/i18n/locales';
 import { NAV } from '~/i18n/nav';
 import { url, type RouteId } from '~/i18n/routes';
@@ -84,12 +85,13 @@ const L = (k: string) => ui(locale, k);
                         aria-controls={`mega-${item.id}`}
                         data-mega-toggle
                         data-current={isCurrent ? 'true' : undefined}
+                        aria-current={isCurrent ? 'true' : undefined}
                       >
                         {item.label[locale]}
                         <Icon name="chevron-down" />
                       </a>
                       <div class="mega" id={`mega-${item.id}`} hidden>
-                        <div class="wrap mega__grid">
+                        <div class="wrap mega__grid" style={`--mega-cols: ${item.columns.length + (item.feature ? 1 : 0)}`}>
                           <div class="mega__intro">
                             <a class="mega__overview" href={url(item.route, locale)}>
                               {item.label[locale]}
@@ -163,7 +165,7 @@ const L = (k: string) => ui(locale, k);
           }
         </ul>
       </nav>
-      <a class="icon-btn" href="#top" data-menu-close autofocus>
+      <a class="icon-btn" href="#main" data-menu-close autofocus>
         <Icon name="close" /><span class="vh">{L('close')}</span>
       </a>
     </div>
@@ -201,7 +203,7 @@ const L = (k: string) => ui(locale, k);
       <a class="btn btn--block" href={settings.links.noteInCatalog} rel="noopener" target="_blank">NoteInCatalog <Icon name="external" /><span class="vh">{L('external')}</span></a>
       <a class="btn btn--ghost btn--block" href={settings.links.classroom} rel="noopener" target="_blank">Google Classroom <Icon name="external" /><span class="vh">{L('external')}</span></a>
       <a class="btn btn--ghost btn--block" href={url('documents', locale)}>{L('documents')}</a>
-      <a class="btn btn--ghost btn--block" href={`tel:${settings.contact.phones[0]?.replace(/\s/g, '')}`}><Icon name="phone" /> {settings.contact.phones[0]}</a>
+      <a class="btn btn--ghost btn--block" href={telHref(settings.contact.phones[0])}><Icon name="phone" /> {settings.contact.phones[0]}</a>
     </div>
   </dialog>
 </header>
@@ -264,6 +266,13 @@ const L = (k: string) => ui(locale, k);
     openBtn.setAttribute('aria-expanded', 'true');
   });
   dlg?.querySelector('[data-menu-close]')?.addEventListener('click', () => dlg.close());
+  // a click on the backdrop (the dialog element itself, outside its content box) closes the menu
+  dlg?.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) dlg.close();
+  });
   dlg?.addEventListener('close', () => openBtn?.setAttribute('aria-expanded', 'false'));
 
   // Condense header after scrolling.
@@ -283,9 +292,19 @@ const L = (k: string) => ui(locale, k);
   );
 
   // Switching language keeps the current filters (?cat=…, ?an=…): parameter names are the same in every language.
+  // Only filters: one-off flags such as ?trimis=1 (contact form sent) must not follow the visitor.
+  const KEEP = ['q', 'cat', 'an', 'ciclu', 'tip', 'p'];
   for (const a of document.querySelectorAll<HTMLAnchorElement>('.lang a[hreflang]')) {
     a.addEventListener('click', () => {
-      if (location.search && !a.search) a.search = location.search;
+      if (a.search) return;
+      const from = new URLSearchParams(location.search);
+      const keep = new URLSearchParams();
+      for (const k of KEEP) {
+        const v = from.get(k);
+        if (v) keep.set(k, v);
+      }
+      const qs = keep.toString();
+      if (qs) a.href = `${a.pathname}?${qs}${a.hash}`;
     });
   }
 
@@ -519,7 +538,8 @@ const L = (k: string) => ui(locale, k);
   }
   .mega__grid {
     display: grid;
-    grid-template-columns: 1fr 1.3fr 1.3fr 1.4fr;
+    /* intro column + one column per link group (+ the feature card): no empty tracks for short menus */
+    grid-template-columns: 1fr repeat(var(--mega-cols, 3), minmax(0, 1.3fr));
     gap: var(--s-6);
   }
   .mega__overview {

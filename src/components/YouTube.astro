@@ -1,8 +1,9 @@
 ---
 /**
  * Click-to-load YouTube facade: iframe (youtube-nocookie) only after click.
- * Poster: a still chosen by the school (`poster`, a media asset from our own origin) — YouTube's
- * automatic thumbnail (i.ytimg.com) is only the fallback.
+ * Poster: a still chosen by the school (`poster`, a media asset from our own origin). Without one the
+ * facade shows a plain frame of our own: nothing at all is requested from Google before the click
+ * (no i.ytimg.com thumbnail), as the privacy page promises.
  */
 import type { Locale } from '~/i18n/locales';
 import { ui } from '~/i18n/ui';
@@ -22,7 +23,7 @@ const { id, title, locale, poster } = Astro.props;
         poster ? (
           <img src={poster.src} srcset={poster.srcset} sizes="(min-width: 64rem) 50rem, calc(100vw - 3rem)" width={poster.width} height={poster.height} alt="" loading="lazy" decoding="async" />
         ) : (
-          <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} width="480" height="360" alt="" loading="lazy" decoding="async" />
+          <span class="yt__blank" aria-hidden="true" />
         )
       }
       <span class="yt__play" aria-hidden="true">
@@ -71,6 +72,11 @@ const { id, title, locale, poster } = Astro.props;
     height: 100%;
     object-fit: cover;
     filter: saturate(0.85);
+  }
+  .yt__blank {
+    position: absolute;
+    inset: 0;
+    background: var(--lapis) url('/brand/honterus-seal-mono-light-small.svg') no-repeat 50% 50% / 38% auto;
   }
   .yt__play {
     position: absolute;

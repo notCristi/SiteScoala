@@ -14,6 +14,7 @@ const S = {
   guidesShort: ['Ghiduri', 'Leitfäden'],
   steps: ['Pași', 'Schritte'],
   pages: ['Pagini', 'Seiten'],
+  pagination: ['Paginare', 'Seitennavigation'],
   staff: ['Personal', 'Personal'],
   departments: ['Catedre', 'Fachbereiche'],
   projects: ['Proiecte', 'Projekte'],
@@ -428,6 +429,40 @@ const S = {
   a_action: ['Acțiune', 'Aktion'],
   a_entity: ['Ce', 'Was'],
   a_details: ['Detalii', 'Details'],
+  // audit log: what happened, in words (the raw action codes stay in the database)
+  act_login: ['Autentificare', 'Anmeldung'],
+  act_login_fail: ['Autentificare eșuată', 'Fehlgeschlagene Anmeldung'],
+  act_logout: ['Deconectare', 'Abmeldung'],
+  act_bootstrap: ['Cont inițial creat', 'Startkonto angelegt'],
+  act_password_change: ['Parolă schimbată', 'Passwort geändert'],
+  act_password_change_fail: ['Parolă curentă greșită', 'Falsches aktuelles Passwort'],
+  act_password_reset: ['Parolă resetată', 'Passwort zurückgesetzt'],
+  act_invite: ['Invitație trimisă', 'Einladung erstellt'],
+  act_invite_accept: ['Invitație acceptată', 'Einladung angenommen'],
+  act_reset: ['Link de resetare creat', 'Link zum Zurücksetzen erstellt'],
+  act_role: ['Rol schimbat', 'Rolle geändert'],
+  act_disable: ['Cont dezactivat', 'Konto deaktiviert'],
+  act_enable: ['Cont reactivat', 'Konto reaktiviert'],
+  act_create: ['Creat', 'Angelegt'],
+  'act_create+publish': ['Creat și publicat', 'Angelegt und veröffentlicht'],
+  act_update: ['Modificat', 'Geändert'],
+  act_publish: ['Publicat', 'Veröffentlicht'],
+  act_unpublish: ['Retras de pe site', 'Zurückgezogen'],
+  act_archive: ['Arhivat', 'Archiviert'],
+  act_delete: ['Șters', 'Gelöscht'],
+  act_reorder: ['Ordine schimbată', 'Reihenfolge geändert'],
+  act_upload: ['Încărcat', 'Hochgeladen'],
+  act_replace: ['Înlocuit', 'Ersetzt'],
+  act_purge_all: ['Cache golit', 'Cache geleert'],
+  act_banner_extend: ['Banner prelungit', 'Banner verlängert'],
+  act_banner_stop: ['Banner oprit', 'Banner beendet'],
+  act_message_read: ['Mesaj citit', 'Nachricht gelesen'],
+  act_message_new: ['Mesaj marcat necitit', 'Nachricht als ungelesen markiert'],
+  act_message_archive: ['Mesaj arhivat', 'Nachricht archiviert'],
+  ent_auth: ['Autentificare', 'Anmeldung'],
+  ent_user: ['Utilizator', 'Benutzer'],
+  ent_guide_steps: ['Pas din ghid', 'Leitfaden-Schritt'],
+  ent_contact_messages: ['Mesaj', 'Nachricht'],
 
   // dashboard
   quickActions: ['Acțiuni rapide', 'Schnellzugriff'],
@@ -460,5 +495,6 @@ export const tr = (ui: UiLocale, k: Key | string): string => {
   const e = (S as Record<string, P>)[k];
   return e ? e[ui === 'de' ? 1 : 0] : k;
 };
-export const translator = (ui: UiLocale) => (k: Key | string) => tr(ui, k);
+/** `t(key)`; `t.ui` tells helpers which admin language is shown (bilingual option labels, see view.ts optionLabel). */
+export const translator = (ui: UiLocale) => Object.assign((k: Key | string) => tr(ui, k), { ui });
 export type T = ReturnType<typeof translator>;

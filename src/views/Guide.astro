@@ -1,4 +1,6 @@
 ---
+import { hostOf } from '~/lib/url';
+import { telHref } from '~/lib/tel';
 /**
  * Interactive step-by-step guide (admissions & exams). Steps are numbered regions with
  * When / What you need / documents always visible (D-08, D-09); status is computed from dates;
@@ -53,9 +55,15 @@ const siblings = admissions.columns!.find((c) => c.links.some((l) => l.params?.k
 const nextStep = steps.find((s) => stateOf(s) === 'open') ?? steps.find((s) => stateOf(s) === 'upcoming');
 /** Visible step numbers always follow the list order (1…n), whatever sortOrder the CMS stored. */
 const stepNo = (st: GuideStep) => steps.indexOf(st) + 1;
+/** The "not translated yet" notice also when only the body or some steps are still in Romanian. */
+const isFallback = (p: { value: string; fallback: boolean }) => p.fallback && p.value.trim() !== '';
+const fallback =
+  title.fallback || isFallback(body) || steps.some((s) => isFallback(pick(s, 'title', locale)) || isFallback(pick(s, 'bodyHtml', locale)) || isFallback(pick(s, 'when', locale)));
+/** Step titles are h2: headings written inside a step's text move one level down (h2 → h3 …). */
+const demote = (html: string) => html.replace(/<(\/?)h([2-5])(?=[\s>])/g, (_m, close: string, n: string) => `<${close}h${Number(n) + 1}`);
 ---
 
-<Base locale={locale} title={title.value} description={lead.value} route="guide" alternates={alternates} settings={settings} banners={banners} fallback={title.fallback}>
+<Base locale={locale} title={title.value} description={lead.value} route="guide" alternates={alternates} settings={settings} banners={banners} fallback={fallback}>
   <PageHead
     locale={locale}
     kicker={guide.academicYear ? `${section} · ${schoolYear(guide.academicYear)}` : section}
@@ -127,7 +135,8 @@ const stepNo = (st: GuideStep) => steps.indexOf(st) + 1;
             const st = stateOf(s);
             const { items, lang: itemsLang } = checklistOf(s);
             const doc = s.documentId ? docs.get(s.documentId) : undefined;
-            const when = pick(s, 'when', locale).value;
+            const whenP = pick(s, 'when', locale);
+            const when = whenP.value;
             const stepBody = pick(s, 'bodyHtml', locale);
             return (
               <li class="step" id={`step-${s.sortOrder}`} data-state={st ?? undefined} data-reveal>
@@ -143,7 +152,7 @@ const stepNo = (st: GuideStep) => steps.indexOf(st) + 1;
                     <p class="step__when">
                       <Icon name="calendar" />
                       <span>
-                        <strong>{L('when')}:</strong> {when}
+                        <strong>{L('when')}:</strong> <span lang={whenP.fallback ? 'ro' : undefined}>{when}</span>
                         {s.endsAt && s.isDeadline && (
                           <>
                             {' '}
@@ -153,7 +162,7 @@ const stepNo = (st: GuideStep) => steps.indexOf(st) + 1;
                       </span>
                     </p>
                   )}
-                  {stepBody.value && <div class="prose step__text" lang={stepBody.lang} set:html={stepBody.value} />}
+                  {stepBody.value && <div class="prose step__text" lang={stepBody.lang} set:html={demote(stepBody.value)} />}
                   {items.length > 0 && (
                     <fieldset class="checklist" lang={itemsLang}>
                       <legend>{L('bring')}</legend>
@@ -170,15 +179,16 @@ const stepNo = (st: GuideStep) => steps.indexOf(st) + 1;
                       {doc && (
                         <a class="btn btn--ghost" href={docUrl(doc)} target="_blank" rel="noopener" data-astro-prefetch="false">
                           <Icon name="download" />
-                          {pick(doc, 'title', locale).value}
+                          <span lang={pick(doc, 'title', locale).fallback ? 'ro' : undefined}>{pick(doc, 'title', locale).value}</span>
                           <span class="muted">
                             {doc.fileExt?.toUpperCase()} {formatBytes(doc.sizeBytes, locale)}
                           </span>
+                          <span class="vh"> {L('newTab')}</span>
                         </a>
                       )}
                       {s.linkUrl && (
                         <a class="link-arrow" href={s.linkUrl} {...(s.linkUrl.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>
-                          {s.linkUrl.startsWith('http') ? `${L('open')}: ${new URL(s.linkUrl).hostname.replace(/^www\./, '')}` : `${L('open')}: ${pick(s, 'title', locale).value}`}
+                          {s.linkUrl.startsWith('http') ? `${L('open')}: ${hostOf(s.linkUrl)}` : `${L('open')}: ${pick(s, 'title', locale).value}`}
                           <Icon name={s.linkUrl.startsWith('http') ? 'external' : 'arrow-right'} />
                           {s.linkUrl.startsWith('http') && <span class="vh">{L('external')}</span>}
                         </a>
@@ -217,7 +227,7 @@ const stepNo = (st: GuideStep) => steps.indexOf(st) + 1;
 
       <p class="contact-line">
         {locale === 'ro' ? 'Întrebări? Secretariatul vă răspunde:' : locale === 'de' ? 'Fragen? Das Sekretariat hilft Ihnen gern:' : 'Questions? The school office can help:'}{' '}
-        <a href={`tel:+4${settings.contact.phones[0]?.replace(/\s/g, '')}`}>{settings.contact.phones[0]}</a>
+        <a href={telHref(settings.contact.phones[0])}>{settings.contact.phones[0]}</a>
         {' · '}
         <a href={`mailto:${settings.contact.admissionsEmail || settings.contact.email}`}>{settings.contact.admissionsEmail || settings.contact.email}</a>
       </p>

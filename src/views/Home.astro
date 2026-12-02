@@ -139,7 +139,7 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
                 <Picture media={hero} locale={locale} priority sizes="(min-width: 90rem) 30rem, (min-width: 64rem) 34vw, (min-width: 37rem) 34rem, calc(100vw - 3rem)" ratio="3 / 2" />
                 <div class="title-page__seal">
                   {/* cached file (≈13 KB), not 180 KB of inline path data in every home response */}
-                  <img class="seal-img" src="/brand/honterus-seal-small.svg" width="144" height="144" alt={ui(locale, 'schoolFull')} decoding="async" loading="lazy" fetchpriority="low" />
+                  <img class="seal-img" src="/brand/honterus-seal-small.svg" width="144" height="144" alt={ui(locale, 'schoolFull')} decoding="async" />
                 </div>
               </div>
               <figcaption>
@@ -492,7 +492,8 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
   }
   .audiences__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    /* fixed steps (1 → 2 → 4 columns) so the vertical rules below always sit between cards, never at a row start */
+    grid-template-columns: 1fr;
     border-top: 1px solid var(--ink);
   }
   .aud {
@@ -500,7 +501,19 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     border-bottom: 1px solid var(--rule);
   }
   @media (min-width: 40rem) {
-    .aud + .aud {
+    .audiences__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .aud:nth-child(even) {
+      padding-left: var(--s-4);
+      border-left: 1px solid var(--rule);
+    }
+  }
+  @media (min-width: 60rem) {
+    .audiences__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .aud:not(:first-child) {
       padding-left: var(--s-4);
       border-left: 1px solid var(--rule);
     }

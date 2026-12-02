@@ -350,6 +350,15 @@
     font-style: italic;
     color: var(--ink-2);
   }
+  /* images written in Markdown: no width/height is known at save time, so a 3:2 box is reserved (CLS = 0) */
+  .prose .md-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: contain;
+    background: var(--paper-sunk);
+  }
   .prose .table-scroll {
     max-width: 100%;
     overflow-x: auto;

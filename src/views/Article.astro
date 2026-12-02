@@ -1,4 +1,5 @@
 ---
+import { hostOf } from '~/lib/url';
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Picture from '~/components/Picture.astro';
@@ -74,7 +75,7 @@ const jsonLd = {
       }
       {body.value && <div class="prose" lang={body.lang} set:html={body.value} />}
       <div class="end" aria-hidden="true"><Fleuron size={36} /></div>
-      {a.sourceUrl && <p class="muted small">{ui(locale, 'source')}: <a href={a.sourceUrl} rel="noopener" target="_blank">{new URL(a.sourceUrl).hostname}</a></p>}
+      {a.sourceUrl && <p class="muted small">{ui(locale, 'source')}: <a href={a.sourceUrl} rel="noopener" target="_blank">{hostOf(a.sourceUrl)}<span class="vh"> {ui(locale, 'external')}</span></a></p>}
     </article>
     <aside class="book__margin">
       <p class="kicker">{locale === 'ro' ? 'Alte noutăți' : locale === 'de' ? 'Weitere Meldungen' : 'More news'}</p>
