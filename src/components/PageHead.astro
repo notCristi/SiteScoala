@@ -16,8 +16,11 @@ interface Props {
   leadLang?: string;
   titleLang?: string;
   crumbs?: Crumb[];
+  /** Sanitised HTML of the page's editable body (/admin/pagini), shown under the lead. */
+  bodyHtml?: string | null;
+  bodyLang?: string;
 }
-const { locale, kicker, title, lead, leadLang, titleLang, crumbs = [] } = Astro.props;
+const { locale, kicker, title, lead, leadLang, titleLang, crumbs = [], bodyHtml, bodyLang } = Astro.props;
 ---
 
 <header class="page-head wrap">
@@ -38,6 +41,7 @@ const { locale, kicker, title, lead, leadLang, titleLang, crumbs = [] } = Astro.
   {kicker && <p class="kicker">{kicker}</p>}
   <h1 lang={titleLang}>{title}</h1>
   {lead && <p class="lead lead--pilcrow" lang={leadLang}>{lead}</p>}
+  {bodyHtml && <div class="prose page-head__body" lang={bodyLang} set:html={bodyHtml} />}
   <slot />
   <div class="double-rule page-head__rule" aria-hidden="true"></div>
 </header>
@@ -45,6 +49,10 @@ const { locale, kicker, title, lead, leadLang, titleLang, crumbs = [] } = Astro.
 <style>
   .kicker {
     margin-bottom: var(--s-3);
+  }
+  .page-head__body {
+    margin-top: var(--s-4);
+    max-width: 68ch;
   }
   .page-head__rule {
     margin-top: clamp(1.5rem, 1rem + 2vw, 3rem);

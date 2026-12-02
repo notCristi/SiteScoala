@@ -40,16 +40,16 @@ export function cacheTagsFor(m: Match): string[] {
 
 /** Tags to purge when an entity type changes. `layout` covers banners/settings shown on every page. */
 export const PURGE_TAGS: Record<string, string[]> = {
-  announcements: ['ann', 'home', 'sitemap', 'search'],
+  announcements: ['ann', 'home', 'sitemap', 'search', 'layout', 'notfound'],
   banner: ['layout'],
-  documents: ['docs', 'home', 'search'],
-  guides: ['guides', 'home', 'search'],
+  documents: ['docs', 'home', 'guides', 'search', 'notfound'],
+  guides: ['guides', 'home', 'search', 'notfound'],
   staff: ['staff', 'search'],
-  pages: ['pages', 'search'],
+  pages: ['pages', 'search', 'notfound'],
   timeline: ['timeline', 'home'],
-  student_life: ['life', 'home', 'search'],
-  projects: ['proj', 'home', 'search'],
-  galleries: ['gal'],
+  student_life: ['life', 'home', 'search', 'notfound'],
+  projects: ['proj', 'home', 'search', 'notfound'],
+  galleries: ['gal', 'notfound'],
   media: ['site'],
   settings: ['layout'],
   redirects: ['site'],

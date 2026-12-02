@@ -92,7 +92,7 @@ const Suf = { ro: 'Ro', de: 'De', en: 'En' } as const;
     </div>
   </header>
   <Flash t={t} ok={flash.ok} err={flashErr || flash.err || (Object.keys(errors).length ? 'errorsTitle' : undefined)} />
-  <form method="post" class="edit">
+  <form method="post" class="edit" data-dirty-guard>
     <input type="hidden" name="_csrf" value={user.csrf} />
     <div class="edit__main">
       <section class="card">
@@ -152,7 +152,7 @@ const Suf = { ro: 'Ro', de: 'De', en: 'En' } as const;
         <div class="f"><label for="sourceUrl">{t('m_source')}</label><input type="text" inputmode="url" id="sourceUrl" name="sourceUrl" value={m.sourceUrl ?? ''} readonly={ro} aria-invalid={errors.sourceUrl ? 'true' : undefined} aria-describedby={errors.sourceUrl ? 'sourceUrl-err' : undefined} />{errors.sourceUrl && <p class="err" id="sourceUrl-err">{t('errUrl')}</p>}</div>
       </section>
       <section class="card">
-        <h3>{t('m_usedIn')}</h3>
+        <h2>{t('m_usedIn')}</h2>
         {usage.length === 0 ? <p class="help">{t('m_unused')}</p> : (
           <ul class="list-plain">
             {usage.map((u) => <li><a href={u.id ? `/admin/${u.key}/${u.id}` : `/admin/${u.key}`}>{u.title}</a></li>)}

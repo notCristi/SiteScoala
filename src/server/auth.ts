@@ -362,21 +362,27 @@ export async function acceptInvite(ctx: APIContext, token: string, name: string,
   if (!row) return { ok: false as const, error: 'inviteInvalid' };
   const problem = passwordProblem(password, row.user.email);
   if (problem) return { ok: false as const, error: problem };
+  const passwordHash = await hashPassword(password);
   const now = Date.now();
+  // Only one request may claim a still-valid link; weak passwords never consume it.
+  const [claimed] = await db().update(s.invites).set({ usedAt: now })
+    .where(and(eq(s.invites.tokenHash, row.invite.tokenHash), sql`${s.invites.usedAt} is null`, gt(s.invites.expiresAt, now)))
+    .returning({ userId: s.invites.userId });
+  if (!claimed) return { ok: false as const, error: 'inviteInvalid' };
   await db().batch([
     db()
       .update(s.adminUsers)
       .set({
         displayName: name || row.user.displayName,
         status: 'active',
-        passwordHash: await hashPassword(password),
+        passwordHash,
         passwordChangedAt: now,
         failedLogins: 0,
         lockedUntil: null,
         updatedAt: now,
       })
       .where(eq(s.adminUsers.id, row.user.id)),
-    db().update(s.invites).set({ usedAt: now }).where(eq(s.invites.tokenHash, row.invite.tokenHash)),
+    db().update(s.invites).set({ usedAt: now }).where(and(eq(s.invites.userId, claimed.userId), sql`${s.invites.usedAt} is null`)),
     db().delete(s.sessions).where(eq(s.sessions.userId, row.user.id)),
     db()
       .insert(s.auditLog)
@@ -402,9 +408,13 @@ export async function changePassword(ctx: APIContext, user: AdminUser, current: 
   const problem = passwordProblem(next, row.email);
   if (problem) return problem;
   const now = Date.now();
-  await db().update(s.adminUsers).set({ passwordHash: await hashPassword(next), passwordChangedAt: now, updatedAt: now }).where(eq(s.adminUsers.id, user.id));
-  await revokeSessions(user.id);
-  await db().insert(s.auditLog).values({ action: 'password_change', entityType: 'user', entityId: user.id, userId: user.id, ipPrefix: ipPrefix(ctx.request) });
+  // D1 batches are atomic: revoke recovery links alongside the password and sessions.
+  await db().batch([
+    db().update(s.adminUsers).set({ passwordHash: await hashPassword(next), passwordChangedAt: now, updatedAt: now }).where(eq(s.adminUsers.id, user.id)),
+    db().update(s.invites).set({ usedAt: now }).where(and(eq(s.invites.userId, user.id), sql`${s.invites.usedAt} is null`)),
+    db().delete(s.sessions).where(eq(s.sessions.userId, user.id)),
+    db().insert(s.auditLog).values({ action: 'password_change', entityType: 'user', entityId: user.id, userId: user.id, ipPrefix: ipPrefix(ctx.request) }),
+  ]);
   await createSession(ctx, user.id);
   return null;
 }

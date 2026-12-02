@@ -1,5 +1,6 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { db, schema as s } from './db';
+import { documentVisibility, publicVisibility } from './content';
 import { formatSchoolYear, pick, type Locale } from '~/i18n/locales';
 import { url, type RouteId } from '~/i18n/routes';
 import { NAV } from '~/i18n/nav';
@@ -38,16 +39,16 @@ const SECRETARIAT = /secretar|sekretari|office|administrat/i;
 /** Static sections (from the nav) + all published content, for one locale. */
 export async function buildSearchIndex(locale: Locale): Promise<SearchRecord[]> {
   const d = db();
-  const P = 'published' as const;
+  const now = Date.now();
   const [pages, guides, docs, people, depts, news, projects, life] = await d.batch([
-    d.select().from(s.pages).where(eq(s.pages.status, P)),
-    d.select().from(s.guides).where(eq(s.guides.status, P)),
-    d.select().from(s.documents).where(eq(s.documents.status, P)),
+    d.select().from(s.pages).where(publicVisibility(s.pages, now)),
+    d.select().from(s.guides).where(publicVisibility(s.guides, now)),
+    d.select().from(s.documents).where(documentVisibility(now)),
     d.select().from(s.staff).where(eq(s.staff.status, 'active')),
     d.select().from(s.departments),
-    d.select().from(s.announcements).where(eq(s.announcements.status, P)).orderBy(desc(s.announcements.publishedAt)).limit(200),
-    d.select().from(s.projects).where(eq(s.projects.status, P)),
-    d.select().from(s.studentLife).where(and(eq(s.studentLife.status, P))),
+    d.select().from(s.announcements).where(publicVisibility(s.announcements, now)).orderBy(desc(s.announcements.publishedAt)).limit(200),
+    d.select().from(s.projects).where(publicVisibility(s.projects, now)),
+    d.select().from(s.studentLife).where(publicVisibility(s.studentLife, now)),
   ]);
   const out: SearchRecord[] = [];
   const seen = new Set<string>();

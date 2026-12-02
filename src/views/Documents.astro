@@ -49,12 +49,13 @@ const visible = (r: (typeof rows)[number]) =>
 const shown = rows.filter(visible).length;
 const title = page ? pick(page, 'title', locale).value : L('documents');
 const lead = page ? pick(page, 'lead', locale) : undefined;
+const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const ext = (d: (typeof docs)[number]) => (d.fileExt ?? 'pdf').toLowerCase();
 const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includes(e) ? 'sheet' : 'doc');
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners} noindex={!!(fCat || fYear || fCycle || fText)}>
-  <PageHead locale={locale} kicker={L('publicInfo')} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} kicker={L('publicInfo')} title={title} lead={lead?.value} leadLang={lead?.lang} bodyHtml={body?.value} bodyLang={body?.lang} crumbs={[{ label: title }]} />
 
   <div class="wrap docs" data-docs>
     <details class="filters-box" open data-filters-box>
@@ -144,11 +145,12 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
                 <a href={docUrl(r.d)} target="_blank" rel="noopener" lang={r.t.lang} data-astro-prefetch="false">
                   <i class={`ficon ficon--${icon(ext(r.d))}`} aria-hidden="true" />
                   <span>{r.t.value}</span>
+                  <span class="vh"> {L('newTab')}</span>
                 </a>
                 {r.d.issuedAt && (
                   <span class="register__meta">
                     <time datetime={new Date(r.d.issuedAt).toISOString().slice(0, 10)}>{formatDate(r.d.issuedAt, locale)}</time>
-                    {r.d.registrationNo && ` · nr. ${r.d.registrationNo}`}
+                    {r.d.registrationNo && ` · ${({ ro: 'nr.', de: 'Nr.', en: 'no.' } as const)[locale]} ${r.d.registrationNo}`}
                   </span>
                 )}
               </td>
@@ -232,7 +234,8 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
   }
   .docs .filters {
     display: grid;
-    grid-template-columns: 2fr repeat(3, 1fr) auto;
+    /* text · year · cycle · actions (the category is a hidden field driven by the tabs) */
+    grid-template-columns: 2fr repeat(2, 1fr) auto;
     gap: var(--s-4);
     align-items: end;
     padding: var(--s-5);
@@ -449,8 +452,13 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
   }
   @media (max-width: 48rem) {
     .docs .register thead {
+      /* visually hidden but still read as column headers */
       position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
       clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
     .docs .register tr {
       display: grid;

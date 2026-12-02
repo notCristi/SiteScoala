@@ -28,7 +28,8 @@ const md = new Marked({
     image(token: Tokens.Image) {
       const src = token.href.trim();
       if (!/^\/(media|files)\//.test(src)) return esc(token.text);
-      return `<img src="${esc(src)}" alt="${esc(token.text)}" loading="lazy" decoding="async">`;
+      // width/height are unknown at save time: .md-img reserves a 3:2 box until the image loads (CLS)
+      return `<img class="md-img" src="${esc(src)}" alt="${esc(token.text)}" loading="lazy" decoding="async">`;
     },
     heading(token: Tokens.Heading) {
       // h1 belongs to the page: "#" and "##" both become h2; never below h4.
@@ -43,7 +44,7 @@ const md = new Marked({
         .map((c) => plainText(c.text, 60))
         .filter(Boolean)
         .join(' · ');
-      return `<div class="table-scroll" role="region" tabindex="0" aria-label="${esc(name || 'Tabel')}"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      return `<div class="table-scroll" role="region" tabindex="0" aria-label="${esc(name || 'Tabel · Tabelle · Table')}"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
     },
   },
 });

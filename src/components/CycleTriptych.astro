@@ -45,7 +45,7 @@ const GO = {
             </span>
             <span class="cycle__name">{ui(locale, `cycles.${c.id}`)}</span>
             <span class="cycle__grades">{ui(locale, `grades.${c.id}`)}</span>
-            {p && <span class="cycle__lead">{pick(p, 'lead', locale).value}</span>}
+            {p && <span class="cycle__lead" lang={pick(p, 'lead', locale).lang}>{pick(p, 'lead', locale).value}</span>}
             <span class="cycle__go" aria-hidden="true">
               {GO[c.key][locale]}
               <Icon name="arrow-right" />

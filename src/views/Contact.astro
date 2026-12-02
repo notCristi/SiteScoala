@@ -1,4 +1,5 @@
 ---
+import { telHref } from '~/lib/tel';
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Icon from '~/components/svg/Icon.astro';
@@ -24,7 +25,7 @@ const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const lead2 = body?.value?.match(/^\s*<h[23]>(.*?)<\/h[23]>/s);
 const findTitle = lead2 ? lead2[1]!.replace(/<[^>]+>/g, '') : undefined;
 const findBody = lead2 && body?.value ? body.value.slice(lead2[0].length) : body?.value;
-const tel = (p: string) => `tel:+4${p.replace(/\s/g, '')}`;
+const tel = telHref;
 const sent = Astro.url.searchParams.get('trimis') === '1';
 const err = form && !form.ok ? form.error : Astro.url.searchParams.get('eroare');
 const v = form && !form.ok ? form.values : emptyValues();
@@ -59,7 +60,7 @@ const T = {
       <dl class="lines">
         <div>
           <dt><Icon name="map-pin" />{L('address')}</dt>
-          <dd><a href={c.mapUrl} target="_blank" rel="noopener">{c.street}, {c.postalCode} {c.city}</a></dd>
+          <dd><a href={c.mapUrl} target="_blank" rel="noopener">{c.street}, {c.postalCode} {c.city}<span class="vh"> {L('external')}</span></a></dd>
         </div>
         <div>
           <dt><Icon name="phone" />{L('phone')}</dt>
@@ -70,11 +71,11 @@ const T = {
           <dt><Icon name="mail" />{L('email')}</dt>
           <dd class="lines__links"><a href={`mailto:${c.email}`}>{c.email}</a>{c.admissionsEmail && <span><span class="muted">{locale === 'ro' ? 'Admitere' : locale === 'de' ? 'Aufnahme' : 'Admissions'}:</span> <a href={`mailto:${c.admissionsEmail}`}>{c.admissionsEmail}</a></span>}</dd>
         </div>
-        {c.hours && (<div><dt><Icon name="clock" />{L('hours')}</dt><dd>{c.hours[locale] ?? c.hours.ro}</dd></div>)}
+        {c.hours && (<div><dt><Icon name="clock" />{L('hours')}</dt><dd lang={c.hours[locale] ? undefined : 'ro'}>{c.hours[locale] ?? c.hours.ro}</dd></div>)}
       </dl>
       <div class="actions">
         <a class="btn" href={tel(c.phones[0] ?? '')}><Icon name="phone" />{c.phones[0]}</a>
-        <a class="btn btn--ghost" href={c.mapUrl} target="_blank" rel="noopener"><Icon name="map-pin" />{L('map')}</a>
+        <a class="btn btn--ghost" href={c.mapUrl} target="_blank" rel="noopener"><Icon name="map-pin" />{L('map')}<span class="vh"> {L('external')}</span></a>
       </div>
       <div class="locus">
         <div class="locus__rose" aria-hidden="true"><CompassRose size="100%" /></div>
@@ -317,8 +318,14 @@ const T = {
     background: var(--paper-raised);
     font-weight: 400;
   }
+  /* Fitts: the primary action is full-width on phones */
   .form .btn {
-    justify-self: start;
+    justify-self: stretch;
+  }
+  @media (min-width: 40rem) {
+    .form .btn {
+      justify-self: start;
+    }
   }
   /* the widget renders after the first interaction: its box is reserved so nothing below moves */
   .cf-turnstile {

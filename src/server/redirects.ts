@@ -19,6 +19,23 @@ export function normalizePath(path: string, search = ''): string {
   return keep.length ? `${p}?${keep.join('&')}` : p;
 }
 
+/** Local targets use the same query-specific then bare-path lookup as the middleware. */
+export function localRedirectPaths(target: string, origins: readonly string[]): string[] {
+  try {
+    const base = origins[0] ?? 'https://liceulhonterusbrasov.ro';
+    const u = new URL(target, base);
+    const ownOrigins = new Set([
+      ...origins,
+      'https://liceulhonterusbrasov.ro', 'https://www.liceulhonterusbrasov.ro',
+      'http://liceulhonterusbrasov.ro', 'http://www.liceulhonterusbrasov.ro',
+    ]);
+    if (!ownOrigins.has(u.origin)) return [];
+    return [...new Set([normalizePath(u.pathname, u.search), normalizePath(u.pathname)])];
+  } catch {
+    return [];
+  }
+}
+
 export async function lookupRedirect(path: string, search: string) {
   const withQuery = normalizePath(path, search);
   const bare = normalizePath(path);

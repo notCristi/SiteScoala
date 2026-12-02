@@ -36,6 +36,8 @@ const page = await getPage(match.id);
 const hero = await getMedia(page?.heroMediaId);
 const life = match.id === 'coetus' ? (await listLife()).filter((x) => x.kind !== 'coetus') : [];
 const lv = (v: L | string | undefined) => (typeof v === 'string' ? v : (v?.[locale] ?? v?.ro ?? ''));
+/** lang="ro" when lv() had to fall back to the Romanian text (WCAG 3.1.2). */
+const lvLang = (v: L | string | undefined) => (typeof v === 'object' && v && !v[locale] && v.ro ? 'ro' : undefined);
 
 let data: PageData = {};
 try {
@@ -115,8 +117,8 @@ const desc = (page ? pick(page, 'metaDescription', locale).value || lead?.value 
               {life.map((x) => (
                 <li>
                   <a href={url('lifeEntry', locale, { slug: x.slug })}>
-                    <span class="life-list__t">{pick(x, 'title', locale).value}</span>
-                    <span class="life-list__s">{pick(x, 'summary', locale).value}</span>
+                    <span class="life-list__t" lang={pick(x, 'title', locale).lang}>{pick(x, 'title', locale).value}</span>
+                    <span class="life-list__s" lang={pick(x, 'summary', locale).lang}>{pick(x, 'summary', locale).value}</span>
                   </a>
                 </li>
               ))}
@@ -132,8 +134,8 @@ const desc = (page ? pick(page, 'metaDescription', locale).value || lead?.value 
           <dl class="facts">
             {data.facts.map((f) => (
               <div>
-                <dt>{lv(f.label)}</dt>
-                <dd>{lv(f.value)}</dd>
+                <dt lang={lvLang(f.label)}>{lv(f.label)}</dt>
+                <dd lang={lvLang(f.value)}>{lv(f.value)}</dd>
               </div>
             ))}
           </dl>
@@ -142,8 +144,8 @@ const desc = (page ? pick(page, 'metaDescription', locale).value || lead?.value 
       {
         data.notes?.map((n) => (
           <p class="margin-note">
-            <strong>{lv(n.title)}</strong>
-            {lv(n.text)}
+            <strong lang={lvLang(n.title)}>{lv(n.title)}</strong>
+            <span lang={lvLang(n.text)}>{lv(n.text)}</span>
           </p>
         ))
       }
@@ -155,7 +157,7 @@ const desc = (page ? pick(page, 'metaDescription', locale).value || lead?.value 
               {data.related.map((r) => (
                 <li>
                   <a class="link-arrow" href={url(r.route, locale, r.params)}>
-                    {lv(r.label)}
+                    <span lang={lvLang(r.label)}>{lv(r.label)}</span>
                     <Icon name="arrow-right" />
                   </a>
                 </li>

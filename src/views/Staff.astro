@@ -30,23 +30,27 @@ const CAT_LABEL: Record<Staff['category'], Record<typeof locale, string>> = {
 const groups = (['conducere', 'profesori', 'zfa', 'auxiliar', 'nedidactic'] as const)
   .map((cat) => {
     const list = people.filter((p) => p.category === cat).sort(byName);
-    if (cat !== 'profesori') return { cat, sections: [{ title: '', list }] };
+    if (cat !== 'profesori') return { cat, sections: [{ title: '', titleLang: undefined as string | undefined, list }] };
     const sections = depts
-      .map((d) => ({ title: pick(d, 'name', locale).value, list: list.filter((p) => p.departmentId === d.id) }))
+      .map((d) => {
+        const name = pick(d, 'name', locale);
+        return { title: name.value, titleLang: name.fallback ? 'ro' : undefined, list: list.filter((p) => p.departmentId === d.id) };
+      })
       .filter((s) => s.list.length);
     const rest = list.filter((p) => !p.departmentId || !depts.some((d) => d.id === p.departmentId));
-    if (rest.length) sections.push({ title: locale === 'ro' ? 'Alte discipline' : locale === 'de' ? 'Weitere Fächer' : 'Other subjects', list: rest });
+    if (rest.length) sections.push({ title: locale === 'ro' ? 'Alte discipline' : locale === 'de' ? 'Weitere Fächer' : 'Other subjects', titleLang: undefined, list: rest });
     return { cat, sections };
   })
   .filter((g) => g.sections.some((s) => s.list.length));
 
 const title = page ? pick(page, 'title', locale).value : CAT_LABEL.profesori[locale];
 const lead = page ? pick(page, 'lead', locale) : undefined;
+const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const total = people.length;
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: locale === 'ro' ? 'Școala' : locale === 'de' ? 'Schule' : 'Our school', route: 'school' }, { label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} bodyHtml={body?.value} bodyLang={body?.lang} crumbs={[{ label: locale === 'ro' ? 'Școala' : locale === 'de' ? 'Schule' : 'Our school', route: 'school' }, { label: title }]} />
 
   <div class="wrap staff" data-staff>
     <div class="staff__tools">
@@ -81,11 +85,15 @@ const total = people.length;
           <h2 id={`h-${g.cat}`}>{CAT_LABEL[g.cat][locale]}</h2>
           {g.sections.map((s) => (
             <div class="dept" data-group>
-              {s.title && <h3 class="dept__title">{s.title}</h3>}
+              {s.title && <h3 class="dept__title" lang={s.titleLang}>{s.title}</h3>}
               <ul role="list" class:list={['people', g.cat === 'conducere' && 'people--lead']}>
                 {s.list.map((p) => {
-                  const role = pick(p, 'role', locale).value;
-                  const subject = pick(p, 'subject', locale).value;
+                  const roleP = pick(p, 'role', locale);
+                  const subjectP = pick(p, 'subject', locale);
+                  const role = roleP.value;
+                  const subject = subjectP.value;
+                  // Romanian fallback text on /de/ and /en/ is marked as Romanian for screen readers (WCAG 3.1.2)
+                  const roleLang = (role && roleP.fallback) || (subject && subjectP.fallback) ? 'ro' : undefined;
                   const photo = p.photoConsent && p.photoMediaId ? photos.get(p.photoMediaId) : undefined;
                   return (
                     <li id={`p${p.id}`} class="person" data-hay={fold(`${p.fullName} ${subject} ${role} ${s.title}`)}>
@@ -102,7 +110,7 @@ const total = people.length;
                       </span>
                       {/* inside the teachers' group "teacher ·" on every line is noise: the subject says it */}
                       {(role || subject) && (
-                        <span class="person__role">{(g.cat === 'profesori' && subject ? [subject] : [role, subject]).filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')}</span>
+                        <span class="person__role" lang={roleLang}>{(g.cat === 'profesori' && subject ? [subject] : [role, subject]).filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')}</span>
                       )}
                       {p.showEmail && p.email && (
                         <a class="person__mail" href={`mailto:${p.email}`}>
@@ -251,10 +259,19 @@ const total = people.length;
     font-size: var(--t-small);
     color: var(--ink-2);
   }
+  /* a person with a photo: photo column + text column (float does nothing inside a grid) */
+  .person:has(.person__photo) {
+    grid-template-columns: 4.5rem 1fr;
+    column-gap: var(--s-3);
+    align-content: start;
+  }
+  .person:has(.person__photo) > :not(.person__photo) {
+    grid-column: 2;
+  }
   .person__photo {
     width: 4.5rem;
-    float: left;
-    margin-right: var(--s-3);
+    grid-column: 1;
+    grid-row: 1 / span 4;
   }
   .person__photo :global(img) {
     border-radius: 50% / 45%;

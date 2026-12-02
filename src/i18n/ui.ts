@@ -43,6 +43,7 @@ export const UI = {
     'This page has not been translated yet; the original Romanian text is shown.',
   ),
   external: d('(se deschide pe alt site)', '(öffnet eine externe Seite)', '(opens an external site)'),
+  newTab: d('(se deschide într-o filă nouă)', '(öffnet in einem neuen Tab)', '(opens in a new tab)'),
   readMore: d('Citiți mai departe', 'Weiterlesen', 'Read more'),
   allNews: d('Toate noutățile', 'Alle Meldungen', 'All news'),
   download: d('Descărcați', 'Herunterladen', 'Download'),

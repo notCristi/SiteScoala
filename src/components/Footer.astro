@@ -1,4 +1,5 @@
 ---
+import { telHref } from '~/lib/tel';
 import type { Locale } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { ui } from '~/i18n/ui';
@@ -15,6 +16,8 @@ const L = (k: string) => ui(locale, k);
 const c = settings.contact;
 const year = new Date().getFullYear();
 const hours = c.hours?.[locale] ?? c.hours?.ro;
+// office hours shown in Romanian on /de/ and /en/ are marked as Romanian (WCAG 3.1.2)
+const hoursLang = c.hours?.[locale] ? undefined : 'ro';
 ---
 
 <footer class="site-footer">
@@ -28,19 +31,19 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
       <address>
         <p class="footer__school">{L('schoolFull')}</p>
         <p>
-          <a href={c.mapUrl} rel="noopener" target="_blank">{c.street}<br />{c.postalCode} {c.city}</a>
+          <a href={c.mapUrl} rel="noopener" target="_blank">{c.street}<br />{c.postalCode} {c.city}<span class="vh"> {L('external')}</span></a>
         </p>
         <ul role="list" class="footer__lines">
           {
             c.phones.map((p) => (
               <li>
                 <Icon name="phone" />
-                <a href={`tel:+4${p.replace(/\s/g, '')}`}>{p}</a>
+                <a href={telHref(p)}>{p}</a>
               </li>
             ))
           }
           <li><Icon name="mail" /><a href={`mailto:${c.email}`}>{c.email}</a></li>
-          {hours && <li><Icon name="clock" /><span>{hours}</span></li>}
+          {hours && <li><Icon name="clock" /><span lang={hoursLang}>{hours}</span></li>}
         </ul>
       </address>
     </section>

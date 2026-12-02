@@ -1,6 +1,6 @@
 ---
 /** Contact messages from the public form. */
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import Admin from '~/layouts/Admin.astro';
 import Flash from '~/components/admin/Flash.astro';
 import { db, schema as s } from '~/server/db';
@@ -14,10 +14,14 @@ const t = translator(user.uiLocale);
 if (!can(user, 'content')) return Astro.redirect('/admin?err=errForbidden', 303);
 const st = Astro.url.searchParams.get('status');
 const status = st === 'read' || st === 'archived' || st === 'new' ? st : st === 'all' ? '' : 'inbox';
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 200);
 const rows = await db()
   .select()
   .from(s.contactMessages)
-  .where(status === 'inbox' ? sql`${s.contactMessages.status} <> 'archived'` : status ? eq(s.contactMessages.status, status) : undefined)
+  .where(and(
+    status === 'inbox' ? sql`${s.contactMessages.status} <> 'archived'` : status ? eq(s.contactMessages.status, status) : undefined,
+    q ? sql`instr(lower(${s.contactMessages.name} || ' ' || ${s.contactMessages.email} || ' ' || ${s.contactMessages.topic} || ' ' || ${s.contactMessages.message}), lower(${q})) > 0` : undefined,
+  ))
   .orderBy(desc(s.contactMessages.createdAt))
   .limit(200);
 const flash = flashFrom(Astro.url);
@@ -35,7 +39,8 @@ const flash = flashFrom(Astro.url);
         <option value="all" selected={status === ''}>{t('all')}</option>
       </select>
     </div>
-    <div class="f grow"><label for="q">{t('search')}</label><input type="search" id="q" data-filter-table="#msgs" /></div>
+    <div class="f grow"><label for="q">{t('search')}</label><input type="search" id="q" name="q" value={q} /></div>
+    <button class="btn" type="submit">{t('search')}</button>
   </form>
   {
     rows.length === 0 ? (
@@ -47,7 +52,7 @@ const flash = flashFrom(Astro.url);
           <tbody>
             {rows.map((m) => (
               <tr>
-                <td class="title"><a href={`/admin/mesaje/${m.id}`}>{m.status === 'new' ? <strong>{m.name}</strong> : m.name}</a><small>{m.email}</small></td>
+                <td class="title"><a href={`/admin/mesaje/${m.id}`} data-astro-prefetch="false">{m.status === 'new' ? <strong>{m.name}</strong> : m.name}</a><small>{m.email}</small></td>
                 <td data-l={t('msg_topic')}>{t(`topic_${m.topic}`)}</td>
                 <td data-l={t('f_body')}>{m.message.slice(0, 110)}{m.message.length > 110 ? '…' : ''}</td>
                 <td><span class={`chip chip--${m.status}`}>{t(`st_${m.status}`)}</span></td>

@@ -96,10 +96,11 @@ const other = user.uiLocale === 'de' ? 'ro' : 'de';
         </div>
         <nav class="adm-nav" id="adm-nav" aria-label={t('menu')}>
           {
-            groups.map((g) => (
+            groups.map((g, gi) => (
               <>
-                <h2>{g.label}</h2>
-                <ul>
+                {/* group names label their lists; not headings, so the page's h1 stays the first heading */}
+                <p class="adm-nav__h" id={`adm-nav-${gi}`}>{g.label}</p>
+                <ul aria-labelledby={`adm-nav-${gi}`}>
                   {g.items.map((i) => (
                     <li>
                       <a href={i.href} aria-current={i.key === active ? 'page' : undefined}>
@@ -117,7 +118,7 @@ const other = user.uiLocale === 'de' ? 'ro' : 'de';
       <div class="adm-main">
         <div class="adm-util">
           <a href={`/admin/ui?l=${other}&next=${encodeURIComponent(here)}`} lang={other} hreflang={other}>{other === 'de' ? 'Deutsch' : 'Română'}</a>
-          <a href="/ro/" target="_blank" rel="noopener">{t('viewSite')}</a>
+          <a href={`/${user.uiLocale}/`} target="_blank" rel="noopener">{t('viewSite')}</a>
           <a href="/admin/cont">{user.name} · {t('account')}</a>
           <form method="post" action="/admin/logout">
             <input type="hidden" name="_csrf" value={user.csrf} />

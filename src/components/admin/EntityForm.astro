@@ -71,7 +71,8 @@ if (faq) {
   }
 }
 const pd = pagedata ? flattenPageData(row.dataJson as string | undefined) : undefined;
-const routeOptions = (Object.keys(ROUTES) as (keyof typeof ROUTES)[]).map((r) => ({ value: r, label: `/${ROUTES[r].ro || ''}` }));
+// page addresses shown in the admin's own language (/de/… for a German interface)
+const routeOptions = (Object.keys(ROUTES) as (keyof typeof ROUTES)[]).map((r) => ({ value: r, label: `/${(t.ui === 'de' ? ROUTES[r].de : ROUTES[r].ro) || ''}` }));
 const fieldLabel = (k: string) => {
   const base = k.replace(/(Ro|De|En)$/, '');
   const f = def.fields.find((x) => x.name === base || x.name === k);
@@ -147,15 +148,21 @@ try {
             ))}
           </div>
           {LOCALES.map((l, i) => (
-            <div class="tabpanel" role="tabpanel" id={`panel-${l}`} aria-labelledby={`tab-${l}`} hidden={i !== (translatorMode ? 1 : 0)} lang={l}>
+            <div class="tabpanel" role="tabpanel" id={`panel-${l}`} aria-labelledby={`tab-${l}`} hidden={i !== (translatorMode ? 1 : 0)}>
               {l !== 'ro' && def.hasTranslationState && (
                 <div class="f">
                   <label for={`f-${l}State`}>
                     {t('trState')} · {l.toUpperCase()}
                   </label>
                   <select name={`${l}State`} id={`f-${l}State`}>
+                    {/* a stale translation pre-selects "outdated" (not saved as a state): choosing "done" confirms it */}
+                    {trState(def, row, l) === 'outdated' && (
+                      <option value="outdated" selected>
+                        {t('tr_outdated')}
+                      </option>
+                    )}
                     {['missing', 'draft', 'done'].map((st) => (
-                      <option value={st} selected={(row[`${l}State`] ?? 'missing') === st}>
+                      <option value={st} selected={trState(def, row, l) !== 'outdated' && (row[`${l}State`] ?? 'missing') === st}>
                         {t(`tr_${st}`)}
                       </option>
                     ))}
@@ -231,7 +238,7 @@ try {
             rows={pd.related}
             cols={[
               { key: 'route', label: t('page_related_route'), options: routeOptions },
-              { key: 'slug', label: 'slug' },
+              { key: 'slug', label: t('f_slug') },
               { key: 'label', label: t('page_related_label'), localized: true },
             ]}
           />

@@ -18,9 +18,11 @@
  */
 import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderMarkdown } from '../../src/server/markdown.ts';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows .pathname gives "/C:/…", which node:path turns into a broken "C:\C:\…" path
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const C = join(ROOT, 'scripts/seed/content');
 const L = ['ro', 'de', 'en'];
 
@@ -182,6 +184,15 @@ const docs = load('documents');
 const files = load('documents-files', {}); // legacy URL → R2 object (scripts/media/import-legacy-documents.mjs)
 const legacyFileRedirects = [];
 const docIdBySlug = new Map();
+/** Old upload path (decoded, lower-case) → document id: guide steps that linked the WordPress file get the document card. */
+const docIdByLegacyPath = new Map();
+const legacyPathKey = (u) => {
+  try {
+    return decodeURI(new URL(u, 'https://liceulhonterusbrasov.ro').pathname).toLowerCase();
+  } catch {
+    return null;
+  }
+};
 docs.forEach((d, i) => {
   const id = d.id ?? i + 1;
   const { slug, cycles, ...rest } = d;
@@ -191,6 +202,10 @@ docs.forEach((d, i) => {
     legacyFileRedirects.push({ from: new URL(d.external_url).pathname, to: `/${f.r2_key}` });
   }
   if (slug) docIdBySlug.set(slug, id);
+  if (d.external_url && /\/lic\/wp-content\/uploads\//i.test(d.external_url)) {
+    const k = legacyPathKey(d.external_url);
+    if (k) docIdByLegacyPath.set(k, id);
+  }
   insert('documents', flatten('documents', { ...rest, id, cycles: Array.isArray(cycles) ? cycles.join(',') : (cycles ?? '') }));
 });
 
@@ -222,6 +237,18 @@ load('guides').forEach((g, i) => {
     if (document_slug) {
       documentId = docIdBySlug.get(document_slug) ?? null;
       if (!documentId) console.warn(`  ! guide ${g.kind}: unknown document_slug ${document_slug}`);
+    }
+    // A step that links an old WordPress upload: show the migrated document (title, format, size) instead of
+    // an opaque "Open: liceulhonterusbrasov.ro" link; without a document row, at least point at the R2 copy.
+    if (sr.link_url && /\/lic\/wp-content\/uploads\//i.test(sr.link_url)) {
+      const legacyDoc = docIdByLegacyPath.get(legacyPathKey(sr.link_url));
+      if (legacyDoc && !documentId) {
+        documentId = legacyDoc;
+        sr.link_url = null;
+      } else {
+        sr.link_url = rewriteLegacyLinks(sr.link_url);
+        if (/\/lic\/wp-content\//i.test(sr.link_url)) console.warn(`  ! guide ${g.kind}: legacy link without a migrated file ${sr.link_url}`);
+      }
     }
     insert('guide_steps', flatten('guide_steps', { ...sr, id: ++stepId, guide_id: gid, sort_order: j, checklist_json: checklist ?? s.checklist_json ?? null, document_id: documentId }));
   });

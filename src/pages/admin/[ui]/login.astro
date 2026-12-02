@@ -51,6 +51,6 @@ const bootstrap = !(await hasUsers());
     <button class="btn btn--primary" type="submit">{t('signIn')}</button>
   </form>
   <p class="help" style="margin-top: var(--s-4); text-align: center">
-    <a href={`/admin/ui?l=${lang === 'de' ? 'ro' : 'de'}&next=/admin/login`}>{lang === 'de' ? 'Română' : 'Deutsch'}</a>
+    <a href={`/admin/ui?l=${lang === 'de' ? 'ro' : 'de'}&next=${encodeURIComponent(`/admin/login${next !== '/admin' ? `?next=${encodeURIComponent(next)}` : ''}`)}`}>{lang === 'de' ? 'Română' : 'Deutsch'}</a>
   </p>
 </AuthShell>

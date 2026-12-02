@@ -14,11 +14,12 @@ const nav = NAV.find((n) => n.id === 'admitere')!;
 const byKind = new Map(guides.map((g) => [g.kind, g]));
 const title = page ? pick(page, 'title', locale).value : nav.label[locale];
 const lead = page ? pick(page, 'lead', locale) : undefined;
+const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const GO = { ro: 'Vedeți pașii', de: 'Zu den Schritten', en: 'See the steps' } as const;
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} bodyHtml={body?.value} bodyLang={body?.lang} crumbs={[{ label: title }]} />
   <div class="wrap">
     {
       nav.columns!.map((col, ci) => (

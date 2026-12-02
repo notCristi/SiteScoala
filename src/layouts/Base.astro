@@ -1,4 +1,5 @@
 ---
+import { e164 } from '~/lib/tel';
 import '~/styles/global.css';
 import { LOCALES, LOCALE_META, type Locale } from '~/i18n/locales';
 import type { RouteId } from '~/i18n/routes';
@@ -39,7 +40,7 @@ const org = {
   foundingDate: '1541',
   url: new URL('/', site).href,
   logo: new URL('/brand/honterus-seal.svg', site).href,
-  telephone: `+4${settings.contact.phones[0]?.replace(/\s/g, '')}`,
+  telephone: e164(settings.contact.phones[0]),
   email: settings.contact.email,
   address: {
     '@type': 'PostalAddress',

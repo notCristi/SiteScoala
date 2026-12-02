@@ -8,7 +8,7 @@ import { ENTITIES } from '~/server/admin/entities';
 import { audit, can } from '~/server/admin/audit';
 import { purge } from '~/server/admin/purge';
 import { translator } from '~/server/admin/i18n';
-import { flashFrom } from '~/server/admin/view';
+import { auditAction, flashFrom } from '~/server/admin/view';
 import { badRequest, fmtDate, readForm, str } from '~/server/admin/util';
 
 const user = Astro.locals.admin!;
@@ -225,7 +225,7 @@ const ENTITY_KEY: Record<string, string> = Object.fromEntries(ENTITIES.filter((e
         {
           activity.map((a) => (
             <li>
-              {a.who ?? '—'} · {a.action}{' '}
+              {a.who ?? '—'} · {auditAction(a.action, t)}{' '}
               {a.entityType && ENTITY_KEY[a.entityType] && a.entityId ? <a href={`/admin/${ENTITY_KEY[a.entityType]}/${a.entityId}`}>{a.summary ?? `#${a.entityId}`}</a> : (a.summary ?? '')}
               <small>{fmtDate(a.at, user.uiLocale)}</small>
             </li>

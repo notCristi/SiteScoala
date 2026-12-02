@@ -22,10 +22,36 @@ export function trState(def: EntityDef, row: Row | undefined, l: Locale): TrStat
   }
   return has ? 'filled' : 'missing';
 }
+/** Audit log in plain words: a known action/entity type gets its label, anything else stays as stored. */
+export function auditAction(action: string, t: T): string {
+  const k = `act_${action}`;
+  const v = t(k);
+  return v === k ? action : v;
+}
+const ENTITY_LABEL: Record<string, string> = {
+  announcements: 'announcements',
+  documents: 'documents',
+  guides: 'guides',
+  guide_steps: 'ent_guide_steps',
+  pages: 'pages',
+  staff: 'staff',
+  projects: 'projects',
+  student_life: 'life',
+  timeline: 'timeline',
+  galleries: 'galleries',
+  media: 'media',
+  settings: 'settings',
+  redirects: 'redirects',
+  user: 'ent_user',
+  auth: 'ent_auth',
+  contact_messages: 'ent_contact_messages',
+};
+export const auditEntity = (type: string | null | undefined, t: T) => (type ? (ENTITY_LABEL[type] ? t(ENTITY_LABEL[type]) : type) : '');
 export const trGlyph = (st: TrState) => (st === 'done' || st === 'filled' ? '●' : st === 'missing' ? '○' : '◐');
 
 export function optionLabel(f: Pick<FieldDef, 'optionPrefix' | 'optionLabels'>, v: string, t: T) {
-  if (f.optionLabels?.[v]) return f.optionLabels[v];
+  const l = f.optionLabels?.[v];
+  if (l) return typeof l === 'string' ? l : l[t.ui === 'de' ? 1 : 0];
   if (f.optionPrefix) return t(`${f.optionPrefix}${v}`);
   return v;
 }

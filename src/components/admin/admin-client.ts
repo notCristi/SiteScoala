@@ -3,7 +3,10 @@
  * tabs, Markdown toolbar + live preview, pickers, repeaters, drag / ▲▼ ordering, instant filter,
  * confirmations, copy buttons and a toast — each interaction answers in < 100 ms (Doherty).
  */
+import { translator } from '~/server/admin/i18n';
+
 const ui = (document.body.dataset.ui === 'de' ? 'de' : 'ro') as 'ro' | 'de';
+const t = translator(ui);
 const L = (ro: string, de: string) => (ui === 'de' ? de : ro);
 const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf"]')?.content ?? '';
 
@@ -147,8 +150,10 @@ $$('[data-md]').forEach((box) => {
       else if (f === 'list') prefixLines(ta, () => '- ');
       else if (f === 'olist') prefixLines(ta, (i) => `${i + 1}. `);
       else if (f === 'link') {
-        const href = window.prompt(b.dataset.prompt ?? 'https://', 'https://');
-        if (!href || !/^(https?:\/\/|\/|mailto:|tel:)/.test(href)) return;
+        let href = window.prompt(b.dataset.prompt ?? 'https://', 'https://')?.trim();
+        if (!href) return;
+        if (/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s]*)?$/i.test(href)) href = `https://${href}`;
+        if (!/^(https?:\/\/|\/|mailto:|tel:|#)/i.test(href)) return;
         wrapSel(ta, '[', `](${href})`, L('textul linkului', 'Linktext'));
       }
     }),
@@ -158,6 +163,28 @@ $$('[data-md]').forEach((box) => {
     if (e.key === 'b') { e.preventDefault(); wrapSel(ta, '**', '**', 'text'); }
     if (e.key === 'i') { e.preventDefault(); wrapSel(ta, '_', '_', 'text'); }
   });
+});
+
+// Keep ordinary typing quiet; announce counts only in the last tenth of the allowance.
+$$<HTMLTextAreaElement>('textarea[data-count]').forEach((ta) => {
+  const max = Number(ta.dataset.count);
+  if (!Number.isFinite(max) || max <= 0) return;
+  const count = document.createElement('p');
+  count.className = 'help';
+  count.dataset.charCount = '';
+  const live = document.createElement('span');
+  live.className = 'sr-only';
+  live.setAttribute('aria-live', 'polite');
+  live.setAttribute('aria-atomic', 'true');
+  after(ta, count);
+  after(count, live);
+  const update = (announce = false) => {
+    const text = `${ta.value.length} / ${max}`;
+    count.textContent = text;
+    live.textContent = announce && ta.value.length >= max * 0.9 ? text : '';
+  };
+  ta.addEventListener('input', () => update(true));
+  update();
 });
 
 // ── slug preview from the Romanian title ──
@@ -273,7 +300,10 @@ $$('[data-repeater]').forEach((box) => {
       after(row.nextElementSibling, row);
       renumber();
       t.closest<HTMLElement>('button')?.focus();
+    } else {
+      return;
     }
+    box.dispatchEvent(new Event('input', { bubbles: true }));
   });
 });
 
@@ -348,15 +378,23 @@ interface DocItem {
 }
 let dlg: HTMLDialogElement | null = null;
 function dialog(title: string) {
+  const opener = document.activeElement as HTMLElement | null;
   dlg?.remove();
-  dlg = document.createElement('dialog');
-  dlg.className = 'pick';
-  dlg.innerHTML = `<header><strong></strong><input type="search" aria-label="${L('Caută', 'Suchen')}" placeholder="${L('Caută…', 'Suchen …')}"><button type="button" class="btn btn--sm" data-close>${L('Închide', 'Schließen')}</button></header><div data-body></div>`;
-  dlg.querySelector('strong')!.textContent = title;
-  dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg?.close());
-  document.body.appendChild(dlg);
-  dlg.showModal();
-  return dlg;
+  const d = document.createElement('dialog');
+  dlg = d;
+  d.className = 'pick';
+  d.setAttribute('aria-label', title);
+  d.innerHTML = `<header><strong></strong><input type="search" aria-label="${L('Caută', 'Suchen')}" placeholder="${L('Caută…', 'Suchen …')}"><button type="button" class="btn btn--sm" data-close>${L('Închide', 'Schließen')}</button></header><div data-body aria-live="polite"></div>`;
+  d.querySelector('strong')!.textContent = title;
+  d.querySelector('[data-close]')!.addEventListener('click', () => d.close());
+  d.addEventListener('click', (e) => {
+    const r = d.getBoundingClientRect();
+    if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+  });
+  d.addEventListener('close', () => opener?.isConnected && opener.focus());
+  document.body.appendChild(d);
+  d.showModal();
+  return d;
 }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -376,12 +414,20 @@ export function pickMedia(onPick: (m: MediaItem[]) => void, multiple = false) {
           .join('')}</div>${multiple ? `<p style="padding:0 1rem 1rem"><button type="button" class="btn btn--primary" data-done>${L('Adaugă selecția', 'Auswahl hinzufügen')}</button></p>` : ''}`
       : `<p class="empty">${L('Nicio imagine. Încărcați imagini din „Imagini & video”.', 'Keine Bilder. Laden Sie Bilder unter „Bilder & Video“ hoch.')}</p>`;
   };
+  let seq = 0;
   const load = async () => {
-    items = (await api<{ items: MediaItem[] }>(`/api/admin/media/list?q=${encodeURIComponent(search.value)}`)).items;
-    draw();
+    const my = ++seq;
+    try {
+      const result = await api<{ items: MediaItem[] }>(`/api/admin/media/list?q=${encodeURIComponent(search.value)}`);
+      if (my !== seq) return;
+      items = result.items;
+      draw();
+    } catch {
+      if (my === seq) body.textContent = t('pick_loadError');
+    }
   };
-  let t = 0;
-  search.addEventListener('input', () => (window.clearTimeout(t), (t = window.setTimeout(() => void load(), 200))));
+  let timer = 0;
+  search.addEventListener('input', () => (window.clearTimeout(timer), (timer = window.setTimeout(() => void load(), 200))));
   body.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
     if (target.closest('[data-done]')) {
@@ -410,14 +456,22 @@ function pickDoc(onPick: (d: DocItem) => void) {
   const body = d.querySelector<HTMLElement>('[data-body]')!;
   const search = d.querySelector<HTMLInputElement>('input')!;
   let items: DocItem[] = [];
+  let seq = 0;
   const load = async () => {
-    items = (await api<{ items: DocItem[] }>(`/api/admin/documents/list?q=${encodeURIComponent(search.value)}`)).items;
-    body.innerHTML = `<div class="pick-list">${items
-      .map((x) => `<button type="button" data-id="${x.id}">${esc(x.title)}<small>${esc([x.category, x.year, x.ext?.toUpperCase(), x.status].filter(Boolean).join(' · '))}</small></button>`)
-      .join('')}</div>`;
+    const my = ++seq;
+    try {
+      const result = await api<{ items: DocItem[] }>(`/api/admin/documents/list?q=${encodeURIComponent(search.value)}`);
+      if (my !== seq) return;
+      items = result.items;
+      body.innerHTML = items.length ? `<div class="pick-list">${items
+        .map((x) => `<button type="button" data-id="${x.id}">${esc(x.title)}<small>${esc([x.category, x.year, x.ext?.toUpperCase(), x.status].filter(Boolean).join(' · '))}</small></button>`)
+        .join('')}</div>` : `<p class="empty">${esc(t('noResults'))}</p>`;
+    } catch {
+      if (my === seq) body.textContent = t('pick_loadError');
+    }
   };
-  let t = 0;
-  search.addEventListener('input', () => (window.clearTimeout(t), (t = window.setTimeout(() => void load(), 200))));
+  let timer = 0;
+  search.addEventListener('input', () => (window.clearTimeout(timer), (timer = window.setTimeout(() => void load(), 200))));
   body.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]');
     if (!b) return;
@@ -428,9 +482,9 @@ function pickDoc(onPick: (d: DocItem) => void) {
 }
 
 document.addEventListener('click', (e) => {
-  const t = e.target as HTMLElement;
-  const mp = t.closest<HTMLElement>('[data-mediapicker]');
-  if (mp && t.closest('[data-pick-media]')) {
+  const target = e.target as HTMLElement;
+  const mp = target.closest<HTMLElement>('[data-mediapicker]');
+  if (mp && target.closest('[data-pick-media]')) {
     pickMedia(([m]) => {
       if (!m) return;
       mp.querySelector<HTMLInputElement>('[data-value]')!.value = m.id;
@@ -439,38 +493,69 @@ document.addEventListener('click', (e) => {
       img.alt = m.alt;
       img.hidden = false;
       mp.querySelector('[data-alt]')!.textContent = m.alt;
+      const edit = mp.querySelector<HTMLAnchorElement>('[data-edit-link]')!;
+      edit.href = `/admin/media/${encodeURIComponent(m.id)}`;
+      edit.hidden = false;
       markDirty();
     });
-  } else if (mp && t.closest('[data-clear]')) {
+  } else if (mp && target.closest('[data-clear]')) {
     mp.querySelector<HTMLInputElement>('[data-value]')!.value = '';
     mp.querySelector<HTMLImageElement>('[data-thumb]')!.hidden = true;
     mp.querySelector('[data-alt]')!.textContent = '—';
+    const edit = mp.querySelector<HTMLAnchorElement>('[data-edit-link]')!;
+    edit.hidden = true;
+    edit.removeAttribute('href');
     markDirty();
   }
-  const dp = t.closest<HTMLElement>('[data-docpicker]');
-  if (dp && t.closest('[data-pick-doc]')) {
+  const dp = target.closest<HTMLElement>('[data-docpicker]');
+  if (dp && target.closest('[data-pick-doc]')) {
     pickDoc((d) => {
       dp.querySelector<HTMLInputElement>('[data-value]')!.value = String(d.id);
       dp.querySelector('[data-name]')!.textContent = d.title;
       markDirty();
     });
-  } else if (dp && t.closest('[data-clear]')) {
+  } else if (dp && target.closest('[data-clear]')) {
     dp.querySelector<HTMLInputElement>('[data-value]')!.value = '';
     dp.querySelector('[data-name]')!.textContent = '—';
     markDirty();
   }
   // gallery items
-  const gal = t.closest<HTMLElement>('[data-gallery]');
-  if (gal && t.closest('[data-gallery-add]')) {
+  const gal = target.closest<HTMLElement>('[data-gallery]');
+  if (gal && target.closest('[data-gallery-add]')) {
     pickMedia(async (ms) => {
       if (!ms.length) return;
-      await api('/api/admin/gallery', { galleryId: gal.dataset.gallery, add: ms.map((m) => m.id) });
-      location.reload();
+      try {
+        const tbody = gal.querySelector('tbody')!;
+        const template = gal.querySelector<HTMLTemplateElement>('[data-gallery-row]')!;
+        // Respect the API's batch limit without dropping a larger selection.
+        for (let offset = 0; offset < ms.length; offset += 200) {
+          const batch = ms.slice(offset, offset + 200);
+          await api('/api/admin/gallery', { galleryId: gal.dataset.gallery, add: batch.map((m) => m.id) });
+          for (const m of batch) {
+            if ([...tbody.rows].some((row) => row.dataset.id === m.id)) continue;
+            const row = template.content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
+            row.dataset.id = m.id;
+            row.querySelector('img')!.src = m.thumb;
+            const link = row.querySelector('a')!;
+            link.href = `/admin/media/${encodeURIComponent(m.id)}`;
+            link.textContent = m.alt || t('m_noAlt');
+            row.querySelector<HTMLElement>('[data-gallery-remove]')!.dataset.galleryRemove = m.id;
+            tbody.appendChild(row);
+          }
+        }
+      } catch {
+        toast(t('gallery_addError'));
+      }
     }, true);
   }
-  const rm = t.closest<HTMLElement>('[data-gallery-remove]');
+  const rm = target.closest<HTMLButtonElement>('[data-gallery-remove]');
   if (gal && rm) {
-    void api('/api/admin/gallery', { galleryId: gal.dataset.gallery, remove: rm.dataset.galleryRemove }).then(() => rm.closest('tr')?.remove());
+    if (!window.confirm(t('gallery_confirmRemove'))) return;
+    rm.disabled = true;
+    void api('/api/admin/gallery', { galleryId: gal.dataset.gallery, remove: rm.dataset.galleryRemove })
+      .then(() => rm.closest('tr')?.remove())
+      .catch(() => toast(t('gallery_removeError')))
+      .finally(() => (rm.disabled = false));
   }
 });
 
