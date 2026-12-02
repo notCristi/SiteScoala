@@ -154,8 +154,14 @@ try {
                     {t('trState')} · {l.toUpperCase()}
                   </label>
                   <select name={`${l}State`} id={`f-${l}State`}>
+                    {/* a stale translation pre-selects "outdated" (not saved as a state): choosing "done" confirms it */}
+                    {trState(def, row, l) === 'outdated' && (
+                      <option value="outdated" selected>
+                        {t('tr_outdated')}
+                      </option>
+                    )}
                     {['missing', 'draft', 'done'].map((st) => (
-                      <option value={st} selected={(row[`${l}State`] ?? 'missing') === st}>
+                      <option value={st} selected={trState(def, row, l) !== 'outdated' && (row[`${l}State`] ?? 'missing') === st}>
                         {t(`tr_${st}`)}
                       </option>
                     ))}

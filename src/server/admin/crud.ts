@@ -295,7 +295,7 @@ export async function parseForm(ctx: APIContext, def: EntityDef, fd: FormData, e
     if (def.key === 'anunturi' && values.pinnedBanner) {
       if (!values.bannerTextRo || !values.bannerUntil) errors.bannerUntil = 'errBannerUntil';
     }
-    if (def.key === 'documente' && values.academicYear && !/^\d{4}-\d{4}$/.test(String(values.academicYear))) errors.academicYear = 'errSlug';
+    if (def.key === 'documente' && values.academicYear && !/^\d{4}-\d{4}$/.test(String(values.academicYear))) errors.academicYear = 'errAcademicYear';
   }
   return { values, errors, slugFromTitle };
 }
@@ -536,7 +536,14 @@ export async function saveEntity(ctx: APIContext, def: EntityDef, id: number | n
       if (state === 'missing' && filled) state = 'draft';
       if (!filled && !Object.keys(values).some((k) => k.endsWith(SUFFIX[l])) && existing) state = (existing[stateKey] as string) ?? state;
       values[stateKey] = state;
-      if (state === 'done' && (existing?.[stateKey] !== 'done' || posted === 'done')) values[revKey] = rev;
+      // The form always re-posts the selected state, so a posted "done" alone is not a confirmation: an untouched
+      // select would mark every translation up to date after each Romanian edit. "done" records the current RO
+      // revision only when the state just became done, the translation itself was edited, or the editor picked
+      // "done" over the "outdated" option the form shows for a stale translation (EntityForm).
+      const localeChanged =
+        !!existing && Object.keys(values).some((k) => k.endsWith(SUFFIX[l]) && !k.startsWith('bodyHtml') && (existing[k] ?? null) !== (values[k] ?? null));
+      const wasOutdated = !!existing && existing[revKey] != null && Number(existing[revKey]) < Number(existing.rev ?? 1);
+      if (state === 'done' && (existing?.[stateKey] !== 'done' || localeChanged || (posted === 'done' && wasOutdated))) values[revKey] = rev;
     }
   }
 

@@ -117,6 +117,7 @@ const S = {
   errEmail: ['Adresa de e-mail nu este validă.', 'Ungültige E-Mail-Adresse.'],
   errSlugTaken: ['Această adresă este deja folosită.', 'Diese Adresse ist bereits vergeben.'],
   errSlug: ['Doar litere mici, cifre și cratime.', 'Nur Kleinbuchstaben, Ziffern und Bindestriche.'],
+  errAcademicYear: ['Anul școlar în forma 2025-2026.', 'Schuljahr im Format 2025-2026.'],
   errBannerUntil: ['Bannerul are nevoie de text și de o dată de încheiere.', 'Das Banner benötigt einen Text und ein Enddatum.'],
   errJson: ['JSON invalid.', 'Ungültiges JSON.'],
   errNumber: ['Introduceți un număr.', 'Bitte eine Zahl eingeben.'],

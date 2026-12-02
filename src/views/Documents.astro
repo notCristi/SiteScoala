@@ -49,12 +49,13 @@ const visible = (r: (typeof rows)[number]) =>
 const shown = rows.filter(visible).length;
 const title = page ? pick(page, 'title', locale).value : L('documents');
 const lead = page ? pick(page, 'lead', locale) : undefined;
+const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const ext = (d: (typeof docs)[number]) => (d.fileExt ?? 'pdf').toLowerCase();
 const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includes(e) ? 'sheet' : 'doc');
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners} noindex={!!(fCat || fYear || fCycle || fText)}>
-  <PageHead locale={locale} kicker={L('publicInfo')} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} kicker={L('publicInfo')} title={title} lead={lead?.value} leadLang={lead?.lang} bodyHtml={body?.value} bodyLang={body?.lang} crumbs={[{ label: title }]} />
 
   <div class="wrap docs" data-docs>
     <details class="filters-box" open data-filters-box>

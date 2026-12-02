@@ -16,6 +16,7 @@ const page = pages.get('life');
 const coetus = pages.get('coetus');
 const title = page ? pick(page, 'title', locale).value : ({ ro: 'Viața școlară', de: 'Schulleben', en: 'School life' } as const)[locale];
 const lead = page ? pick(page, 'lead', locale) : undefined;
+const body = page ? pick(page, 'bodyHtml', locale) : undefined;
 const KIND = {
   coetus: { ro: 'Coetus', de: 'Coetus', en: 'Coetus' },
   'consiliul-elevilor': { ro: 'Consiliul elevilor', de: 'Schülerrat', en: 'Student council' },
@@ -32,7 +33,7 @@ const entries = life.filter((l) => l.kind !== 'coetus');
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} bodyHtml={body?.value} bodyLang={body?.lang} crumbs={[{ label: title }]} />
   <div class="wrap">
     {
       coetus && (

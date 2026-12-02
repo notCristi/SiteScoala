@@ -14,10 +14,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { getViteConfig } from 'astro/config';
 import { createServer } from 'vite';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.join(root, 'docs/svg-preview.html');
 const fontDir = process.env.FONT_DIR ?? '/tmp/claude-0/fonts';
 
