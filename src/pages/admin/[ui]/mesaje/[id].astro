@@ -1,5 +1,5 @@
 ---
-/** One contact message: opening it marks it read; reply by e-mail; archive. */
+/** One contact message: mark read on a visible view or explicit POST, reply by e-mail, archive. */
 import { eq } from 'drizzle-orm';
 import Admin from '~/layouts/Admin.astro';
 import { db, schema as s } from '~/server/db';
@@ -21,10 +21,12 @@ if (Astro.request.method === 'POST') {
   if (next === 'archive' || next === 'new' || next === 'read') {
     await db().update(s.contactMessages).set({ status: next === 'archive' ? 'archived' : next }).where(eq(s.contactMessages.id, id));
     await audit(Astro, `message_${next}`, 'contact_messages', id);
+    if (next === 'read' && Astro.request.headers.has('x-csrf')) return new Response(null, { status: 204 });
   }
   return Astro.redirect(next === 'archive' ? '/admin/mesaje?ok=okArchived' : `/admin/mesaje/${id}?ok=okSaved`, 303);
 }
-if (m.status === 'new') await db().update(s.contactMessages).set({ status: 'read' }).where(eq(s.contactMessages.id, id));
+const emailAddress = encodeURIComponent(m.email).replace(/%40/g, '@');
+const phoneNumber = (m.phone ?? '').replace(/[^+\d]/g, '');
 const subject = encodeURIComponent(`Re: ${t(`topic_${m.topic}`)} — Colegiul Național „Johannes Honterus”`);
 ---
 
@@ -41,13 +43,33 @@ const subject = encodeURIComponent(`Re: ${t(`topic_${m.topic}`)} — Colegiul Na
       <p style="white-space: pre-line; margin-top: var(--s-3); font-size: 1.1rem" lang={m.locale}>{m.message}</p>
     </article>
     <aside class="card actions">
-      <p><strong>{t('msg_from')}:</strong> {m.name}<br /><a href={`mailto:${m.email}`}>{m.email}</a>{m.phone && <><br /><a href={`tel:${m.phone}`}>{m.phone}</a></>}</p>
-      <a class="btn btn--primary" href={`mailto:${m.email}?subject=${subject}`}>{t('msg_reply')}</a>
+      <p><strong>{t('msg_from')}:</strong> {m.name}<br /><a href={`mailto:${emailAddress}`}>{m.email}</a>{m.phone && <><br /><a href={`tel:${phoneNumber}`}>{m.phone}</a></>}</p>
+      <a class="btn btn--primary" href={`mailto:${emailAddress}?subject=${subject}`}>{t('msg_reply')}</a>
       <form method="post" class="actions">
         <input type="hidden" name="_csrf" value={user.csrf} />
+        {m.status === 'new' && <button class="btn" name="_action" value="read" data-mark-read>{t('msg_markRead')}</button>}
         {m.status !== 'archived' ? <button class="btn" name="_action" value="archive">{t('msg_archive')}</button> : <button class="btn" name="_action" value="read">{t('st_read')}</button>}
         <button class="btn btn--quiet" name="_action" value="new">{t('st_new')}</button>
       </form>
     </aside>
   </div>
+  {m.status === 'new' && <script is:inline define:vars={{ csrf: user.csrf }}>
+    (() => {
+      let sent = false;
+      const markRead = () => {
+        if (sent || document.visibilityState !== 'visible') return;
+        sent = true;
+        document.removeEventListener('visibilitychange', markRead);
+        fetch(location.pathname, {
+          method: 'POST',
+          headers: { 'x-csrf': csrf, 'content-type': 'application/x-www-form-urlencoded' },
+          body: '_action=read',
+        }).then((response) => {
+          if (response.status === 204) document.querySelector('[data-mark-read]')?.remove();
+        }).catch(() => { /* Keep the explicit button available if the request fails. */ });
+      };
+      document.addEventListener('visibilitychange', markRead);
+      markRead();
+    })();
+  </script>}
 </Admin>

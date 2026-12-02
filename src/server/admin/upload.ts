@@ -71,6 +71,11 @@ export async function sniffDocument(b: Uint8Array, nameHint: string): Promise<Sn
     return { error: 'type' };
   }
   if (startsWith(b, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
+    // Compound-file directory names are UTF-16LE, including storage names for VBA.
+    for (let offset = 0; offset < 2; offset++) {
+      const names = new TextDecoder('utf-16le').decode(b.subarray(offset));
+      if (/(?:_VBA_PROJECT(?:_CUR)?|VBA|Macros)\0/i.test(names)) return { error: 'macro' };
+    }
     const ext = /\.xls$/i.test(nameHint) ? 'xls' : 'doc';
     return { ext, mime: MIME[ext]!, kind: 'office' };
   }
@@ -109,8 +114,9 @@ async function inflate(data: Uint8Array, cap: number): Promise<Uint8Array | null
       try {
         r = await reader.read();
       } catch {
-        // trailing bytes after the zlib stream (common: EOL before "endstream") — keep what was decoded
-        break;
+        // A partially decoded object stream cannot establish that the remaining objects are safe.
+        await reader.cancel().catch(() => undefined);
+        return null;
       }
       if (r.done) break;
       total += r.value.length;
@@ -144,46 +150,192 @@ async function inflate(data: Uint8Array, cap: number): Promise<Uint8Array | null
 export async function pdfHasActiveContent(b: Uint8Array): Promise<boolean> {
   const text = ascii(b, 0, b.length);
   const deadline = Date.now() + SCAN_MS;
-  const encrypted = /\/Encrypt(?![^\s/<>[\]()%{}])/.test(normalisePdfNames(text.slice(-8192)));
   let budget = INFLATE_MAX_TOTAL;
   let streams = 0;
-  let cursor = 0;
-  const re = /stream\r?\n/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    if (m.index >= 3 && text.slice(m.index - 3, m.index) === 'end') continue; // "endstream"
-    if (Date.now() > deadline || ++streams > INFLATE_MAX_STREAMS) return true;
-    const head = text.slice(cursor, m.index);
-    if (hasActive(head)) return true;
-    const dictStart = text.lastIndexOf('obj', m.index);
-    const dict = normalisePdfNames(text.slice(dictStart < cursor ? cursor : dictStart, m.index));
-    const start = m.index + m[0].length;
-    const lenM = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict);
-    let end = lenM ? start + Number(lenM[1]) : -1;
-    if (end < start || end > b.length || !/^\s*endstream/.test(text.slice(end, end + 40))) {
-      end = text.indexOf('endstream', start);
-      if (end < 0) return true; // truncated or malformed: cannot be inspected
-      while (end > start && (b[end - 1] === 0x0a || b[end - 1] === 0x0d)) end--;
+  const white = (c: string) => /[\0\t\n\f\r ]/.test(c);
+  const boundary = (c: string | undefined) => c === undefined || /[\0\t\n\f\r /<>[\]()%{}]/.test(c);
+  type LengthObject = { offset: number; value: string };
+  let lengthCandidates: Map<string, LengthObject | null> | undefined;
+  const resolvedLengths = new Map<string, LengthObject>();
+  const verifiedLengths = new Map<string, LengthObject | null>();
+  const referenceKey = (number: string, generation: string) => `${number.replace(/^0+(?=\d)/, '')} ${generation.replace(/^0+(?=\d)/, '')}`;
+
+  // Forward references need a provisional index. These byte matches are NOT trusted until
+  // the lexical walk below confirms the very same object outside all streams/strings/comments.
+  const resolveLength = (reference: string): LengthObject | undefined => {
+    const parts = /^(\d+) (\d+) R$/.exec(reference);
+    if (!parts) return undefined;
+    if (!lengthCandidates) {
+      lengthCandidates = new Map();
+      const gap = '(?:[\\0\\t\\n\\f\\r ]|%[^\\r\\n]*(?:\\r\\n|[\\r\\n]))+';
+      const objects = new RegExp(`(?:^|[\\0\\t\\n\\f\\r /<>[\\]()%{}])(\\d+)${gap}(\\d+)${gap}obj${gap}(\\d+)${gap}endobj(?=[\\0\\t\\n\\f\\r /<>[\\]()%{}]|$)`, 'g');
+      for (const match of text.matchAll(objects)) {
+        if (Date.now() > deadline) return undefined;
+        const key = referenceKey(match[1]!, match[2]!);
+        const offset = match.index + (/^\d/.test(match[0]) ? 0 : 1);
+        // Ambiguous/redefined length objects fail closed, including unverified byte matches.
+        lengthCandidates.set(key, lengthCandidates.has(key) ? null : { offset, value: match[3]! });
+      }
     }
-    cursor = end;
-    re.lastIndex = end;
-    if (!/\/Type\s*\/ObjStm(?![^\s/<>[\]()%{}])/.test(dict)) continue;
-    if (encrypted) return true;
-    const filters = [...dict.matchAll(/\/(ASCIIHexDecode|ASCII85Decode|LZWDecode|FlateDecode|RunLengthDecode|CCITTFaxDecode|JBIG2Decode|DCTDecode|JPXDecode|Crypt|AHx|A85|LZW|Fl|RL|CCF|DCT)(?![^\s/<>[\]()%{}])/g)].map((x) => x[1]);
-    const raw = b.subarray(start, end);
-    let body: Uint8Array | null;
-    if (filters.length === 0) body = raw;
-    else if (filters.length === 1 && (filters[0] === 'FlateDecode' || filters[0] === 'Fl')) {
-      // a PNG/TIFF predictor would interleave filter bytes with the text: cannot inspect reliably
-      const pred = /\/Predictor\s+(\d+)/.exec(dict);
-      if (pred && Number(pred[1]) > 1) return true;
-      body = await inflate(raw, budget);
-    } else return true;
-    if (!body) return true;
-    budget -= body.length;
-    if (hasActive(ascii(body, 0, body.length))) return true;
+    const key = referenceKey(parts[1]!, parts[2]!);
+    const candidate = lengthCandidates.get(key);
+    if (candidate) resolvedLengths.set(key, candidate);
+    return candidate ?? undefined;
+  };
+
+  // Walk lexical tokens; bytes in strings/comments can never introduce a stream.
+  const scan = async (source: string, bytes: Uint8Array, objectBody = false): Promise<boolean> => {
+    let cursor = 0;
+    let previous = '';
+    let dictionary: Map<string, string> | undefined;
+    const stack: { close: string; tokens: string[] }[] = [];
+    const header: { token: string; offset: number }[] = [];
+    let object: { key: string; offset: number; tokens: number; value?: string } | undefined;
+    const timedOut = () => Date.now() > deadline;
+    while (cursor < source.length) {
+      if (timedOut()) return true;
+      const c = source[cursor]!;
+      if (white(c)) { cursor++; continue; }
+      if (c === '%') {
+        while (cursor < source.length && !/[\r\n]/.test(source[cursor]!)) {
+          if (timedOut()) return true;
+          cursor++;
+        }
+        continue;
+      }
+      const start = cursor++;
+      let token: string;
+      if (c === '(') {
+        let depth = 1;
+        while (cursor < source.length && depth) {
+          if (timedOut()) return true;
+          const ch = source[cursor++]!;
+          if (ch === '\\') {
+            if (cursor === source.length) return true;
+            if (source[cursor++] === '\r' && source[cursor] === '\n') cursor++;
+          } else if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+        }
+        if (depth) return true;
+        token = '(string)';
+      } else if (c === '<' && source[cursor] !== '<') {
+        while (cursor < source.length && source[cursor] !== '>') {
+          if (timedOut() || !/[\da-fA-F\0\t\n\f\r ]/.test(source[cursor++]!)) return true;
+        }
+        if (source[cursor++] !== '>') return true;
+        token = '<hex>';
+      } else if ((c === '<' || c === '>') && source[cursor] === c) {
+        token = c + c;
+        cursor++;
+      } else if (c === '[' || c === ']') token = c;
+      else if (c === ')' || c === '>' || c === '{' || c === '}') return true;
+      else {
+        while (cursor < source.length && !boundary(source[cursor])) {
+          if (timedOut()) return true;
+          cursor++;
+        }
+        token = source.slice(start, cursor);
+        if (c === '/') {
+          // A malformed name escape is ambiguous across PDF readers.
+          if (/#(?![\da-fA-F]{2})/.test(token)) return true;
+          token = normalisePdfNames(token);
+          if (hasActive(token) || token === '/Encrypt') return true;
+        }
+      }
+      if (token === 'stream') {
+        if (objectBody || previous !== '>>' || stack.length || !dictionary || ++streams > INFLATE_MAX_STREAMS) return true;
+        if (source[cursor] === '\r') cursor++;
+        if (source[cursor++] !== '\n') return true;
+        // Never guess a stream end from binary bytes. Indirect lengths must also be
+        // confirmed as top-level integer objects before the document can be accepted.
+        const declaredLength = dictionary.get('/Length') ?? '';
+        const length = /^\d+$/.test(declaredLength) ? declaredLength : resolveLength(declaredLength)?.value ?? '';
+        if (!/^\d+$/.test(length)) return true;
+        const end = cursor + Number(length);
+        if (!Number.isSafeInteger(end) || end > bytes.length) return true;
+        const raw = bytes.subarray(cursor, end);
+        cursor = end;
+        if (source[cursor] === '\r') cursor++;
+        if (source[cursor] === '\n') cursor++;
+        if (source.slice(cursor, cursor + 9) !== 'endstream' || !boundary(source[cursor + 9])) return true;
+        cursor += 9;
+        if (dictionary.get('/Type') === '/ObjStm') {
+          const filter = dictionary.get('/Filter');
+          let body: Uint8Array | null;
+          if (!filter) body = raw;
+          else if (/^(?:\/FlateDecode|\/Fl|\[ \/(?:FlateDecode|Fl) \])$/.test(filter)) {
+            const params = dictionary.get('/DecodeParms');
+            if (params && params !== 'null') {
+              // Only plain Flate is inspectable; reject predictors or indirect parameters.
+              if (!params.startsWith('<< ')) return true;
+              const pred = /\/Predictor\s+(\d+)/.exec(params);
+              if (params.includes('/Predictor') && (!pred || Number(pred[1]) !== 1)) return true;
+            }
+            body = await inflate(raw, budget);
+          } else return true;
+          if (!body || body.length > budget || timedOut()) return true;
+          budget -= body.length;
+          if (await scan(ascii(body, 0, body.length), body, true)) return true;
+        }
+        previous = 'endstream';
+        dictionary = undefined;
+        continue;
+      }
+      if (token === 'endstream') return true;
+      if (!objectBody && !stack.length) {
+        if (token === 'obj') {
+          if (object || header.length !== 2 || !header.every(({ token }) => /^\d+$/.test(token))) return true;
+          object = { key: referenceKey(header[0]!.token, header[1]!.token), offset: header[0]!.offset, tokens: 0 };
+          // Any second definition makes an indirect length ambiguous, whatever its body.
+          if (verifiedLengths.has(object.key)) verifiedLengths.set(object.key, null);
+          else verifiedLengths.set(object.key, { offset: object.offset, value: '' });
+          header.length = 0;
+        } else if (object) {
+          if (token === 'endobj') {
+            if (object.tokens === 1 && object.value !== undefined && verifiedLengths.get(object.key) !== null) {
+              verifiedLengths.set(object.key, { offset: object.offset, value: object.value });
+            }
+            object = undefined;
+          } else {
+            object.tokens++;
+            if (object.tokens === 1 && /^\d+$/.test(token)) object.value = token;
+          }
+        } else {
+          header.push({ token, offset: start });
+          if (header.length > 2) header.shift();
+        }
+      }
+      if (token === '<<' || token === '[') {
+        if (stack.length >= 128) return true;
+        stack.push({ close: token === '<<' ? '>>' : ']', tokens: [] });
+      } else if (token === '>>' || token === ']') {
+        const frame = stack.pop();
+        if (!frame || frame.close !== token) return true;
+        if (token === '>>') {
+          dictionary = new Map();
+          for (let i = 0; i < frame.tokens.length;) {
+            const key = frame.tokens[i++]!;
+            let value = frame.tokens[i++];
+            if (!key.startsWith('/') || value === undefined || dictionary.has(key)) return true;
+            if (/^\d+$/.test(value) && /^\d+$/.test(frame.tokens[i] ?? '') && frame.tokens[i + 1] === 'R') {
+              value += ` ${frame.tokens[i]} R`;
+              i += 2;
+            }
+            dictionary.set(key, value);
+          }
+        }
+        stack.at(-1)?.tokens.push(`${token === '>>' ? '<<' : '['} ${frame.tokens.join(' ')} ${token}`);
+      } else stack.at(-1)?.tokens.push(token);
+      previous = token;
+    }
+    return stack.length !== 0 || object !== undefined || timedOut();
+  };
+  if (await scan(text, b)) return true;
+  for (const [key, candidate] of resolvedLengths) {
+    const verified = verifiedLengths.get(key);
+    if (!verified || verified.offset !== candidate.offset || verified.value !== candidate.value) return true;
   }
-  return hasActive(text.slice(cursor));
+  return false;
 }
 
 /** Best-effort PDF page count. */
