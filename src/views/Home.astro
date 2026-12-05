@@ -1,8 +1,8 @@
 ---
 /**
  * Home — a title page, not a landing page.
- * 1. Title page: school name set like a 1540s title leaf, beside a paper-and-ink 3D maquette of the Honterus
- *    courtyard (Black Church, statue, school buildings B and C) — <HonterusHero3D>, no photo, no CMS setting.
+ * 1. Title page: school name set like a 1540s title leaf over an eye-level panorama of the Honterus courtyard,
+ *    drawn live as a paper-and-ink maquette (school B and C, Black Church, statue) — <HonterusHero3D>, no CMS setting.
  * 2. Audience index (Hick): four bounded registers of ≤ 5 links each.
  * 3. News and upcoming events (rubric date gutter).
  * 4. Cycle triptych (primar · gimnaziu · liceu).
@@ -288,8 +288,8 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
 
 <style>
   /* ───── 1 · title page ───── */
-  /* Phones and tablets: the title leaf first, the maquette full-bleed beneath it.
-     Desktop: the maquette is the section's ground, gathered on the right; paper fades it out behind the text. */
+  /* Phones and tablets: the title leaf first, the whole panorama as a full-bleed band beneath it.
+     Desktop: the panorama is the section's ground; solid paper on the left fades into it behind the text. */
   .title-page {
     position: relative;
     overflow: hidden;
@@ -304,23 +304,18 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     max-width: 38rem;
   }
   .title-page :global(.title-page__scene) {
-    aspect-ratio: 16 / 11;
-    margin-top: var(--s-2);
-    --h3d-fl: 4%;
-    --h3d-fr: 4%;
-    --h3d-ft: 14%;
-    --h3d-fb: 10%;
-  }
-  @media (max-width: 30rem) {
-    .title-page :global(.title-page__scene) {
-      aspect-ratio: 4 / 3;
-    }
+    aspect-ratio: 2 / 1;
+    margin-top: var(--s-5);
+    --h3d-fl: 3%;
+    --h3d-fr: 3%;
+    --h3d-ft: 16%;
+    --h3d-fb: 3%;
   }
   @media (min-width: 64rem) {
     .title-page {
       display: flex;
       align-items: center;
-      min-height: clamp(29rem, 44vw, 37rem);
+      min-height: clamp(30rem, 38vw, 46rem);
       padding-block: var(--s-7);
     }
     .title-page__text {
@@ -328,13 +323,14 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     }
     .title-page :global(.title-page__scene) {
       position: absolute;
-      inset: 0 0 0 38%;
+      inset: 0;
       margin: 0;
       aspect-ratio: auto;
-      --h3d-fl: 20%;
-      --h3d-fr: 3%;
-      --h3d-ft: 6%;
-      --h3d-fb: 9%;
+      --h3d-fs: 14%;
+      --h3d-fl: 52%;
+      --h3d-fr: 0%;
+      --h3d-ft: 0%;
+      --h3d-fb: 4%;
     }
   }
   .title-page__h {

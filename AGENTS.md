@@ -129,7 +129,7 @@ src/
   components/             # Header, Footer, NoticeBanner, SearchDialog, PageHead, CycleTriptych, DateMark, Picture, YouTube, HonterusHero3D
   components/admin/       # AuthShell, EntityForm, Field, Flash, MediaPicker, Repeater, *-client.ts
   components/svg/         # Icon.astro (29 glyphs) + bespoke illustrations/emblems
-  scripts/                # client-only modules: honterus-hero-3d.ts (home 3D maquette, used by HonterusHero3D.astro)
+  scripts/                # client-only modules: honterus-hero-3d.ts (home courtyard panorama, 3D maquette; used by HonterusHero3D.astro)
   views/                  # 18 public page view templates rendered by src/pages/[lang]/[...path].astro
   pages/                  # Public catch-all router, /admin/[ui]/*, /api/*, /img/*, /files/*, sitemap.xml.ts
   server/                 # db, content, auth, cache, contact, markdown, redirects, scheduled, search, security, admin/*

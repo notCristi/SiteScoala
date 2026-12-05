@@ -65,6 +65,8 @@ const avg3 = (P: V3[]): V3 => {
 const TRI: number[] = [];
 /** ink lines: position, opacity (4 floats per vertex) */
 const LIN: number[] = [];
+/** triangles before this index cast shadows (the foliage after it does not) */
+let CASTERS = 0;
 
 /** A planar convex polygon; the normal (Newell) is turned to agree with `out`. */
 function face(P: V3[], col: V3, out: V3) {
@@ -267,6 +269,15 @@ function pane(F: Frame, P: V3[], al = 0.5, col = PANE) {
   path(P, al);
 }
 
+/** Ashlar courses engraved on a wall: horizontal beds and staggered head joints, faint so they read as texture. */
+function courses(F: Frame, s0: number, s1: number, y0: number, y1: number, h = 0.62) {
+  let row = 0;
+  for (let y = y0 + h; y < y1; y += h, row++) {
+    line(F(s0, y, 0.015), F(s1, y, 0.015), 0.085);
+    for (let x = s0 + (row % 2 ? 0.55 : 1.35); x < s1; x += 1.6) line(F(x, y - h, 0.015), F(x, y, 0.015), 0.05);
+  }
+}
+
 // ───────────── the model ─────────────
 /** Black Church, nave + tower + choir + sacristy. */
 function church() {
@@ -282,6 +293,7 @@ function church() {
 
   // south side (towards the courtyard): six stepped buttresses, five tall pointed windows, the south portal
   const [S, LS] = wall(SW, SE, nc);
+  courses(S, 0, LS, 0, 26.4);
   const bs = [1.2, 9.0, 16.8, 24.6, 32.4, 40.3];
   for (const b of bs) {
     box(S, b - 0.75, b + 0.75, 0, 10, 0, 2.7, STONE);
@@ -313,6 +325,7 @@ function church() {
 
   // west front north of the tower (faces the camera): corner buttress with pinnacle, portal, tall window, gable oculus
   const [W] = wall(NW, [-16.3, -12.6], nc);
+  courses(W, 0, 15.5, 0, 26.4);
   box(W, 0, 1.5, 0, 24, 0, 2.2, STONE);
   gablet(W, 0, 1.5, 24, 1.8, 0, 2.2, STONE);
   const wp = W(0.75, 0, 1.1);
@@ -333,6 +346,7 @@ function church() {
   T.forEach((a, i) => {
     const b = T[(i + 1) % 4]!;
     const [F, L] = wall(a, b, tc);
+    courses(F, 0, L, 0, 37.3);
     for (const [s0, s1] of [[0, 1.3], [L - 1.3, L]] as const) {
       box(F, s0, s1, 0, 14, 0, 1.5, STONE, 0.35);
       wedge(F, s0, s1, 14, 15.2, 0.8, 1.5, STONE);
@@ -569,16 +583,6 @@ function school(o: {
   }
 }
 
-/** A plain context volume for urban scale. */
-function house(c: V2, ang: number, w: number, d: number, h: number, rh: number) {
-  const u: V2 = [Math.cos(ang), Math.sin(ang)];
-  const n: V2 = [-u[1], u[0]];
-  const p = (s: number, t: number): V2 => [c[0] + u[0] * s + n[0] * t, c[1] + u[1] * s + n[1] * t];
-  const Q: [V2, V2, V2, V2] = [p(-w / 2, -d / 2), p(w / 2, -d / 2), p(w / 2, d / 2), p(-w / 2, d / 2)];
-  prism(Q, 0, h, STONE, 0.35, false);
-  roof(Q, h, h + rh, d / 2, ROOF, STONE, 0.4, 0);
-}
-
 function buildScene() {
   church();
   statue();
@@ -611,22 +615,115 @@ function buildScene() {
     pane(F, rounded(F, 0.98, 1.6, 0, 2.6, 0.04), 0.6);
   }
 
-  // courtyard: paving bands along the axis, two low benches, a young tree
+  // courtyard: a paving grid (it carries the perspective), two low benches
   const ax = Math.atan2(-12.9, 39.5);
   const U: V2 = [Math.cos(ax), Math.sin(ax)];
   const N: V2 = [-U[1], U[0]];
   const court = frame([-13.1, -3.0], U, N);
-  for (const t of [7, 12.5, 18]) line(court(-30, 0.02, t), court(14, 0.02, t), 0.09);
+  for (let t = 1.5; t <= 21; t += 2.5) line(court(-30, 0.02, t), court(22, 0.02, t), 0.07);
+  for (let q = -30; q <= 22; q += 2.5) line(court(q, 0.02, 1.5), court(q, 0.02, 21), 0.05);
   box(court, 2, 4.4, 0, 0.45, 9.2, 9.8, GRANITE, 0.4);
   box(court, 11, 13.4, 0, 0.45, 9.2, 9.8, GRANITE, 0.4);
-  const tr = court(7.5, 0, 13.5);
-  line(tr, [tr[0], 2.4, tr[2]], 0.6);
-  stack([tr[0], tr[2]], 0.3, 7, [[2.0, 0], [2.4, 0.85], [3.4, 1.25], [4.4, 1.0], [5.0, 0]], LEAF, 0.35, false);
 
-  // context to the east, kept low and pale
-  house([50, -1], ax, 12, 10, 8, 3.5);
-  house([64, -22], ax + 0.1, 12, 10, 8.5, 3.5);
-  house([24, 30], ax, 14, 10, 9, 4);
+  // the west end of the courtyard: Piața Johannes Honterus 6–9 and the houses beyond (OSM footprints)
+  const front = block([[-37.3, 16.5], [-45.2, -4.2], [-51.2, -0.3], [-53.3, 1.1], [-47.3, 14.6]], 9.5, 4.5); // nr. 8, closes the view
+  {
+    const [F, L] = wall([-37.3, 16.5], [-45.2, -4.2], front);
+    for (let s2 = 2.2; s2 < L - 1; s2 += 2.9) {
+      if (Math.abs(s2 - L / 2) > 1.2) pane(F, rect(F, s2, 1.0, 1.2, 3.2, 0.06), 0.45);
+      pane(F, rect(F, s2, 1.0, 5.3, 7.5, 0.06), 0.45);
+    }
+    pane(F, rect(F, L / 2, 1.5, 0, 2.9, 0.06), 0.55);
+    box(F, 0, L, 4.1, 4.4, 0, 0.12, STONE, 0.3);
+  }
+  block([[-47.3, 14.6], [-58.5, 20.6], [-55.0, 26.4], [-37.3, 16.5]], 9, 4); // nr. 7
+  block([[-58.5, 20.6], [-70.2, 27.0], [-67.1, 33.2], [-55.0, 26.4]], 9, 4); // nr. 6
+  block([[-53.7, -25.3], [-45.2, -4.2], [-51.2, -0.3], [-61.0, -19.4]], 4.5, 3.5); // nr. 9, one storey, pyramidal roof
+  block([[-68.8, -14.6], [-61.0, -19.4], [-51.2, -0.3], [-53.3, 1.1], [-58.5, 3.9], [-62.4, -2.7]], 8, 4);
+  block([[-79.3, -7.7], [-68.8, -14.6], [-62.4, -2.7], [-69.2, 0.9], [-70.4, -1.4], [-74.6, 0.9]], 8, 4);
+  block([[-94.2, 1.7], [-91.5, 6.8], [-87.5, 5.8], [-79.2, 18.5], [-77.5, 17.7], [-87.3, -2.1]], 8, 4);
+  block([[-82.5, 32.3], [-76.2, 28.6], [-71.8, 35.5], [-79.6, 39.2]], 8, 3.5);
+
+  // foliage over the viewer's head: only the lower branches of a tree beside the camera enter the frame
+  CASTERS = TRI.length / 9;
+  tree([20, 9], 9.6);
+}
+
+/** A plain building from its footprint: walls, and a hip roof over the footprint's oriented bounding box. */
+function block(P: V2[], h: number, rh: number): V2 {
+  prism(P, 0, h, STONE, 0.4, true);
+  let best = 0;
+  let u: V2 = [1, 0];
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length]!;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > best) {
+      best = l;
+      u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    }
+  });
+  const n: V2 = [-u[1], u[0]];
+  let s0 = Infinity;
+  let s1 = -Infinity;
+  let t0 = Infinity;
+  let t1 = -Infinity;
+  for (const p of P) {
+    const s = p[0] * u[0] + p[1] * u[1];
+    const t = p[0] * n[0] + p[1] * n[1];
+    s0 = Math.min(s0, s);
+    s1 = Math.max(s1, s);
+    t0 = Math.min(t0, t);
+    t1 = Math.max(t1, t);
+  }
+  const at = (s: number, t: number): V2 => [u[0] * s + n[0] * t, u[1] * s + n[1] * t];
+  const Q: [V2, V2, V2, V2] = s1 - s0 >= t1 - t0 ? [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)] : [at(s0, t1), at(s0, t0), at(s1, t0), at(s1, t1)];
+  roof(Q, h, h + rh, Math.min(s1 - s0, t1 - t0) / 2, ROOF, STONE, 0.4, 0);
+  return centroid(P);
+}
+
+/** Drawn foliage: ink-outlined leaves gathered along drooping branches (seeded, so every visit draws the same tree). */
+function tree(base: V2, h: number) {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const top: V3 = [base[0], h, base[1]];
+  line([base[0], 0, base[1]], top, 0.6);
+  for (const [dx, dz, rise, len] of [
+    [-1, -0.3, 0.06, 22],
+    [-1, 0.05, 0.03, 25],
+    [-1, -0.6, 0.1, 18],
+    [-1, 0.3, 0.08, 17],
+    [-0.9, -0.95, 0.12, 15],
+  ] as const) {
+    const d = unit([dx, rise, dz]);
+    let prev = top;
+    for (let i = 1; i <= 6; i++) {
+      const f = i / 6;
+      const q: V3 = [top[0] + d[0] * len * f, top[1] + d[1] * len * f - f * f * 0.7, top[2] + d[2] * len * f];
+      line(prev, q, 0.62 - i * 0.05);
+      prev = q;
+      if (i < 2) continue;
+      // three clusters of leaves around each joint, hanging below twigs
+      for (let g = 0; g < 4; g++) {
+        const gc: V3 = [q[0] + (rnd() - 0.5) * 2.6, q[1] - rnd() * 1.0, q[2] + (rnd() - 0.5) * 2.6];
+        line(q, gc, 0.3);
+        for (let k = 0; k < 16; k++) {
+        const c: V3 = [gc[0] + (rnd() - 0.5) * 1.1, gc[1] + (rnd() - 0.6) * 0.7, gc[2] + (rnd() - 0.5) * 1.1];
+        const ld = unit([rnd() - 0.5, -0.4 - rnd() * 0.6, rnd() - 0.5]);
+        const sd = unit(cross(ld, [rnd() - 0.5, 0.2, rnd() - 0.5]));
+        const l = 0.2 + rnd() * 0.14;
+        const w = l * 0.38;
+        const lf: V3[] = [
+          c,
+          [c[0] + ld[0] * l * 0.5 + sd[0] * w, c[1] + ld[1] * l * 0.5 + sd[1] * w, c[2] + ld[2] * l * 0.5 + sd[2] * w],
+          [c[0] + ld[0] * l, c[1] + ld[1] * l, c[2] + ld[2] * l],
+          [c[0] + ld[0] * l * 0.5 - sd[0] * w, c[1] + ld[1] * l * 0.5 - sd[1] * w, c[2] + ld[2] * l * 0.5 - sd[2] * w],
+        ];
+        face(lf, LEAF, [0, 1, 0]);
+        path(lf, 0.38);
+        }
+      }
+    }
+  }
 }
 
 // ───────────── matrices (column-major) ─────────────
@@ -659,13 +756,6 @@ const xform = (m: M4, p: V3): V3 => [
   m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!,
   m[2]! * p[0] + m[6]! * p[1] + m[10]! * p[2] + m[14]!,
 ];
-/** projected position in normalised device coordinates */
-const ndc = (m: M4, p: V3): V2 => {
-  const q = xform(m, p);
-  const w = m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!;
-  return [q[0] / w, q[1] / w];
-};
-
 // ───────────── shaders (GLSL ES 1.00: valid on WebGL1 and WebGL2) ─────────────
 const HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
 /** elliptical fog around the courtyard, aligned with the church axis: the town around the ensemble dissolves into paper */
@@ -688,67 +778,23 @@ const FS_LINE = `${HP}uniform vec3 I;varying float A;varying vec3 P;${FOG}void m
 // ───────────── camera ─────────────
 const DEG = Math.PI / 180;
 /**
- * The canonical view. The courtyard is a corridor between the church's south flank and the school's north façades,
- * which face each other: the only viewpoint that shows both (and not the backs of B and C) lies on the corridor's
- * axis, west-south-west of the statue, looking east-north-east — the church rises on the left, the statue stands in
- * the middle, the school's façades recede on the right. Distance and lens shift are fitted per canvas (see `fit`).
+ * The canonical view, a panorama at first-floor height. Standing in the east of the courtyard, between building B
+ * and the church, and looking west along the Honterushof: B's façade recedes on the left (behind the title), building C and the lane
+ * beyond it follow, the houses at Piața Johannes Honterus 6–9 close the courtyard in the centre, and the Black
+ * Church's buttressed south flank and tower rise on the right with the Honterus statue before them. The camera is
+ * level, so verticals stay vertical as in an architectural drawing; a vertical lens shift sets the horizon low.
+ * The horizontal field of view is fixed: every canvas shows the same panorama, with more or less sky and paving.
  */
-const CAM = { target: [-8, 18, 14] as V3, yaw: 172 * DEG, pitch: 18 * DEG, fov: 34 * DEG };
-/** afternoon sun from the west, a little north of the courtyard axis: it lights the school's façades and the buttress flanks */
-const SUN = { az: 185 * DEG, el: 40 * DEG };
+export const CAM = { eye: [16, 4.5, 6.5] as V3, look: [-44, 4.5, 5] as V3, hfov: 80 * DEG, horizon: -0.4 };
+/** late-morning sun from the south-south-east: it lights the church's south flank; B's shade falls across the court */
+export const SUN = { az: 72 * DEG, el: 42 * DEG };
 /** scene bounds for the shadow frustum */
 const BOUNDS: [V3, V3] = [
-  [-72, 0, -46],
-  [72, 66, 66],
+  [-100, 0, -50],
+  [60, 66, 66],
 ];
-/** what must always be in frame: the spire's cross, the church, the choir's apse, buildings B and C, the statue */
-const KEY: V3[] = [
-  [-19.25, 65, -6.25],
-  [-21.2, 0, -27.3],
-  [-21.2, 41, -15],
-  [-13.1, 0, -3.0],
-  [26.4, 0, -15.9],
-  [51.6, 0, -35.2],
-  [51.6, 37, -35.2],
-  [-16.4, 0, 1.5],
-  [-65.2, 0, 44.0],
-  [-60.2, 0, 57.1],
-  [-60.2, 17.5, 57.1],
-  [-1.9, 0, 18.4],
-  [3.2, 0, 31.5],
-  [3.2, 18.5, 31.5],
-];
-/** where the ensemble sits in the canvas (NDC): on desktop it keeps clear of the faded left edge behind the text */
-const BOX = { desk: [-0.5, 0.93, -0.84, 0.86], narrow: [-0.92, 0.92, -0.84, 0.82] };
 
-const orbit = (dist: number, dyaw: number, dpitch: number): V3 => {
-  const t = CAM.target;
-  const y = CAM.yaw + dyaw;
-  const p = CAM.pitch + dpitch;
-  return [t[0] + Math.cos(p) * Math.cos(y) * dist, t[1] + Math.sin(p) * dist, t[2] + Math.cos(p) * Math.sin(y) * dist];
-};
-
-/** Camera distance and lens shift that set the KEY points inside `box` for this aspect ratio. */
-function fit(asp: number, box: number[]): [number, number, number] {
-  const [x0, x1, y0, y1] = box as [number, number, number, number];
-  let dist = 150;
-  let lo: V2 = [0, 0];
-  let hi: V2 = [0, 0];
-  for (let i = 0; i < 6; i++) {
-    const vp = mul(persp(CAM.fov, asp, 1, 4000, 0, 0), lookAt(orbit(dist, 0, 0), CAM.target));
-    lo = [Infinity, Infinity];
-    hi = [-Infinity, -Infinity];
-    for (const k of KEY) {
-      const q = ndc(vp, k);
-      lo = [Math.min(lo[0], q[0]), Math.min(lo[1], q[1])];
-      hi = [Math.max(hi[0], q[0]), Math.max(hi[1], q[1])];
-    }
-    dist *= Math.max((hi[0] - lo[0]) / (x1 - x0), (hi[1] - lo[1]) / (y1 - y0));
-  }
-  return [dist, (x0 + x1) / 2 - (lo[0] + hi[0]) / 2, (y0 + y1) / 2 - (lo[1] + hi[1]) / 2];
-}
-
-type State = { yaw: number; pitch: number; light: number; scroll: number };
+type State = { px: number; py: number; light: number; scroll: number };
 
 export function mount() {
   const host = document.querySelector<HTMLElement>('[data-h3d]');
@@ -878,17 +924,14 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
 
   // fog ellipse: centre of the ensemble, oriented along the church axis
   const ax = Math.atan2(-12.9, 39.5);
-  const fogC = [-4, 10, Math.cos(ax), Math.sin(ax)];
+  const fogC = [-30, 12, Math.cos(ax), Math.sin(ax)];
 
   // ── state
-  const cur: State = { yaw: 0, pitch: 0, light: 0, scroll: 0 };
+  const cur: State = { px: 0, py: 0, light: 0, scroll: 0 };
   const tgt: State = { ...cur };
   let lightMat: M4 | null = null;
   let lightAt = NaN;
   let L: V3 = [0, 1, 0];
-  const desk = matchMedia('(min-width: 64rem)');
-  /** fitted [distance, shift x, shift y, for aspect] */
-  let framed: [number, number, number, number] = [0, 0, 0, NaN];
 
   const shadowPass = () => {
     const az = SUN.az + cur.light;
@@ -914,7 +957,7 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
     gl.useProgram(pS.p);
     gl.uniformMatrix4fv(pS.u('S'), false, lightMat);
     bindTri(tb, false);
-    gl.drawArrays(gl.TRIANGLES, 0, nT);
+    gl.drawArrays(gl.TRIANGLES, 0, CASTERS || nT);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     lightAt = cur.light;
   };
@@ -926,10 +969,15 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
     if (!w || !h) return;
     if (lightAt !== cur.light || !lightMat) shadowPass();
     const asp = w / h;
-    if (framed[3] !== asp) framed = [...fit(asp, desk.matches ? BOX.desk : BOX.narrow), asp];
-    const [dist, sx, sy] = framed;
-    const eye = orbit(dist * (1 - cur.scroll * 0.04), cur.yaw, cur.pitch + cur.scroll * 3 * DEG);
-    const vp = mul(persp(CAM.fov, asp, 8, 4000, sx, sy), lookAt(eye, CAM.target));
+    const fovy = 2 * Math.atan(Math.tan(CAM.hfov / 2) / asp);
+    // parallax: the eye slides sideways and up while the gaze stays level on the courtyard's end, so the leaves
+    // overhead move more than the church, and the church more than the far houses
+    const side = unit(cross(sub(CAM.look, CAM.eye), [0, 1, 0]));
+    const ox = cur.px * 1.3;
+    const oy = cur.py * 0.5 + cur.scroll * 1.5;
+    const eye: V3 = [CAM.eye[0] + side[0] * ox, CAM.eye[1] + oy, CAM.eye[2] + side[2] * ox];
+    const look: V3 = [CAM.look[0], CAM.look[1] + oy, CAM.look[2]];
+    const vp = mul(persp(fovy, asp, 0.4, 900, 0, CAM.horizon), lookAt(eye, look));
 
     gl.viewport(0, 0, w, h);
     gl.clearColor(PAPER[0], PAPER[1], PAPER[2], 1);
@@ -945,7 +993,7 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
     gl.uniform3fv(pM.u('K'), PAPER);
     gl.uniform1f(pM.u('X'), 1.25 / SM);
     gl.uniform4fv(pM.u('F'), fogC);
-    gl.uniform2f(pM.u('R'), 86, 66);
+    gl.uniform2f(pM.u('R'), 72, 56);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, st);
     gl.uniform1i(pM.u('T'), 0);
@@ -959,7 +1007,7 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
     gl.uniformMatrix4fv(pL.u('V'), false, vp);
     gl.uniform3fv(pL.u('I'), INK);
     gl.uniform4fv(pL.u('F'), fogC);
-    gl.uniform2f(pL.u('R'), 86, 66);
+    gl.uniform2f(pL.u('R'), 72, 56);
     gl.bindBuffer(gl.ARRAY_BUFFER, lb);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0);
@@ -996,7 +1044,7 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
   let raf = 0;
   let last = 0;
   let onScreen = true;
-  const keys = ['yaw', 'pitch', 'light', 'scroll'] as const;
+  const keys = ['px', 'py', 'light', 'scroll'] as const;
   const scrollTarget = () => {
     const r = section.getBoundingClientRect();
     tgt.scroll = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
@@ -1039,8 +1087,8 @@ function run(host: HTMLElement, canvas: HTMLCanvasElement, section: HTMLElement,
       (e) => {
         const nx = (e.clientX / window.innerWidth) * 2 - 1;
         const ny = (e.clientY / window.innerHeight) * 2 - 1;
-        tgt.yaw = -nx * 6 * DEG;
-        tgt.pitch = ny * 2.5 * DEG;
+        tgt.px = nx;
+        tgt.py = -ny;
         tgt.light = nx * 3 * DEG;
         kick();
       },

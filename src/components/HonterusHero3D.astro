@@ -1,7 +1,8 @@
 ---
 /**
- * <HonterusHero3D> — the home title page's paper-and-ink maquette of the Honterus courtyard: the Black Church,
- * the Honterus statue and school buildings B and C (renderer: src/scripts/honterus-hero-3d.ts).
+ * <HonterusHero3D> — the home title page's panorama of the Honterus courtyard as a paper-and-ink maquette, seen at
+ * eye level looking west: school buildings B and C, the houses closing the court, the Black Church and the Honterus
+ * statue, leaves overhead (renderer: src/scripts/honterus-hero-3d.ts).
  *
  * Decorative (aria-hidden): the <h1> and the lead already name the school and the courtyard.
  * The box takes its size from CSS only, so nothing shifts (CLS 0). The canvas starts transparent on a paper
@@ -9,7 +10,8 @@
  * lost, the cached courtyard frieze (/brand/courtyard-frieze.svg, also used by the footer) is shown instead.
  *
  * Edge fades are set by the parent through custom properties: --h3d-fl / --h3d-fr / --h3d-ft / --h3d-fb
- * (how far the paper reaches in from the left, right, top and bottom edge).
+ * (how far the paper reaches in from the left, right, top and bottom edge); --h3d-fs keeps the left edge solid paper
+ * up to that point (behind text).
  */
 interface Props {
   class?: string;
@@ -52,7 +54,7 @@ const { class: className } = Astro.props;
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, var(--paper), rgb(247 243 234 / 0) var(--h3d-fl, 6%), rgb(247 243 234 / 0) calc(100% - var(--h3d-fr, 6%)), var(--paper)),
+      linear-gradient(90deg, var(--paper), var(--paper) var(--h3d-fs, 0%), rgb(247 243 234 / 0) var(--h3d-fl, 6%), rgb(247 243 234 / 0) calc(100% - var(--h3d-fr, 6%)), var(--paper)),
       linear-gradient(180deg, var(--paper), rgb(247 243 234 / 0) var(--h3d-ft, 8%), rgb(247 243 234 / 0) calc(100% - var(--h3d-fb, 12%)), var(--paper));
   }
   .h3d__fallback {
