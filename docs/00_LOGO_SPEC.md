@@ -58,12 +58,12 @@ The raster is off-centre and slightly elliptical (scanner/export artefact). An e
 
 | File | Use |
 |---|---|
-| `public/brand/honterus-seal.svg` | Full colour master (white field, red/blue rings). Print, hero, OG image. |
+| `public/brand/honterus-seal.svg` | Full colour master (white field, red/blue rings). Print, hero, OG image. The 500-unit `honterus-seal-small.svg` is the site header mark (56 px). |
 | `public/brand/honterus-seal-mono.svg` | One ink (`#14171F`) on transparent — light surfaces, letterheads, watermark. |
 | `public/brand/honterus-seal-mono-light.svg` | Paper-tone rings/legend for dark surfaces; crest keeps a paper backing so the woodcut never reads as a negative. |
 | `public/brand/honterus-crest.svg` / `-light.svg` | Crest only (header lockup, favicon base, section marks). |
 | `src/brand/seal-geometry.json` | Path data for the inline Astro component (`<Seal>`), which supports `variant`, `size` and an **ink-draw reveal** (rings drawn with `stroke-dashoffset`, legend and crest revealed by a radial mask; disabled under `prefers-reduced-motion`). |
-| Favicon / app icons | Derived in Wave 2: at ≤ 48 px the woodcut hatching turns to noise, so small sizes use a **hand-drawn simplified crest** (cartouche outline + crown + root fan), on the red/blue ring. |
+| Favicon / app icons / share card | `node scripts/brand/build-icons.mjs`. `favicon.svg` / `favicon-32.png`: the red/blue rings around the simplified crest (woodcut hatching turns to noise ≤ 48 px). `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`: full colour seal on paper. `og-default.png`: the share card with the seal replaced in place. |
 
 ### Clear space & minimum sizes
 
