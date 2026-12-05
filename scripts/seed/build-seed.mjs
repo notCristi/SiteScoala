@@ -16,11 +16,12 @@
  * revisions or contact_messages. Run it on production ONCE before launch: afterwards the CMS is the source of truth
  * and re-seeding would overwrite edits made in /admin.
  */
+import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderMarkdown } from '../../src/server/markdown.ts';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const C = join(ROOT, 'scripts/seed/content');
 const L = ['ro', 'de', 'en'];
 

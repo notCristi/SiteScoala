@@ -44,7 +44,7 @@
     "db:seed:build": "node scripts/seed/build-seed.mjs",
     "db:seed:local": "node scripts/seed/build-seed.mjs && wrangler d1 execute DB --local --file=seed/seed.sql",
     "db:seed:prod": "node scripts/seed/build-seed.mjs && wrangler d1 execute honterus-db --remote --file=seed/seed.sql",
-    "db:reset:local": "rm -rf .wrangler/state/v3/d1 && npm run db:migrate:local && npm run db:seed:local",
+    "db:reset:local": "node -e \"require('fs').rmSync('.wrangler/state/v3/d1',{recursive:true,force:true})\" && npm run db:migrate:local && npm run db:seed:local",
     "setup": "npm run db:migrate:local && npm run db:seed:local",
     "deploy": "wrangler deploy && npm run db:migrate:prod",
     "media:heritage": "node scripts/media/fetch-heritage.mjs",
