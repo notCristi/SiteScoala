@@ -18,9 +18,10 @@
  */
 import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderMarkdown } from '../../src/server/markdown.ts';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const C = join(ROOT, 'scripts/seed/content');
 const L = ['ro', 'de', 'en'];
 

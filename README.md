@@ -47,6 +47,10 @@ Log in to `/admin` with `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` fro
 | [docs/04_CLOUDFLARE_EDGE_AND_CMS_ARCHITECTURE.md](docs/04_CLOUDFLARE_EDGE_AND_CMS_ARCHITECTURE.md) | architecture, data model, caching, security |
 | [docs/05_BESPOKE_DESIGN_SYSTEM.md](docs/05_BESPOKE_DESIGN_SYSTEM.md) | the design system |
 | [docs/06_DESIGN_JURY_SIGN_OFF.md](docs/06_DESIGN_JURY_SIGN_OFF.md) | design review and sign-off |
+| [AGENTS.md](AGENTS.md) | session onboarding guide, invariants, and UI rework context for AI agents |
+| [docs/07_CODEBASE_MAP.md](docs/07_CODEBASE_MAP.md) | full codebase map: request lifecycle, routes, D1 schema, caching, and CMS |
+| [docs/08_UI_VIEWS_AND_COMPONENTS.md](docs/08_UI_VIEWS_AND_COMPONENTS.md) | public UI views, components, CSS tokens/layers, and client-side JS contracts |
+| [docs/09_ADMIN_WP_UI_REWORK_PLAN.md](docs/09_ADMIN_WP_UI_REWORK_PLAN.md) | planned 1:1 WordPress-style `/admin` UI + visual editor rework |
 | [docs/DEPLOYMENT_CLOUDFLARE.md](docs/DEPLOYMENT_CLOUDFLARE.md) | step-by-step deployment |
 | [docs/ADMIN_MANUAL_RO_DE.md](docs/ADMIN_MANUAL_RO_DE.md) | manual for school staff (Romanian and German) |
 

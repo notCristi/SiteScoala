@@ -21,16 +21,16 @@ const L = (k: string) => ui(locale, k);
     <div class="wrap utility__row">
       <p class="utility__tag">{L('founded')}</p>
       <ul class="utility__links" role="list">
-        <li>
-          <a href={settings.links.noteInCatalog} rel="noopener" target="_blank">
-            NoteInCatalog<Icon name="external" /><span class="vh">{L('external')}</span>
-          </a>
-        </li>
-        <li>
-          <a href={settings.links.classroom} rel="noopener" target="_blank">
-            Classroom<Icon name="external" /><span class="vh">{L('external')}</span>
-          </a>
-        </li>
+        {
+          settings.contact.phones[0] && (
+            <li class="utility__phone">
+              <a class="num" href={`tel:+4${settings.contact.phones[0].replace(/\s/g, '')}`}>
+                <Icon name="phone" />{settings.contact.phones[0]}
+              </a>
+            </li>
+          )
+        }
+        <li class="utility__staff"><a href={url('staff', locale)}>{L('staffShort')}</a></li>
         <li><a href={url('documents', locale)}>{L('documents')}</a></li>
       </ul>
       <nav class="lang" aria-label={L('language')}>
@@ -197,10 +197,17 @@ const L = (k: string) => ui(locale, k);
       }
     </ul>
     <div class="mobile-menu__actions">
-      <a class="btn btn--block" href={settings.links.noteInCatalog} rel="noopener" target="_blank">NoteInCatalog <Icon name="external" /><span class="vh">{L('external')}</span></a>
-      <a class="btn btn--ghost btn--block" href={settings.links.classroom} rel="noopener" target="_blank">Google Classroom <Icon name="external" /><span class="vh">{L('external')}</span></a>
-      <a class="btn btn--ghost btn--block" href={url('documents', locale)}>{L('documents')}</a>
-      <a class="btn btn--ghost btn--block" href={`tel:${settings.contact.phones[0]?.replace(/\s/g, '')}`}><Icon name="phone" /> {settings.contact.phones[0]}</a>
+      <a class="btn btn--block" href={url('documents', locale)}><Icon name="file-doc" /> {L('documents')}</a>
+      <a class="btn btn--ghost btn--block" href={url('staff', locale)}>
+        <Icon name="user" /> {locale === 'ro' ? 'Conducere și personal' : locale === 'de' ? 'Schulleitung und Kollegium' : 'Leadership and staff'}
+      </a>
+      {
+        settings.contact.phones[0] && (
+          <a class="btn btn--ghost btn--block num" href={`tel:+4${settings.contact.phones[0].replace(/\s/g, '')}`}>
+            <Icon name="phone" /> {settings.contact.phones[0]}
+          </a>
+        )
+      }
     </div>
   </dialog>
 </header>
@@ -365,7 +372,8 @@ const L = (k: string) => ui(locale, k);
     }
   }
   @media (max-width: 40rem) {
-    .utility__links li:nth-child(n + 2) {
+    .utility__phone,
+    .utility__staff {
       display: none;
     }
     .lang__long {

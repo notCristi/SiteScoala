@@ -53,8 +53,7 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
         <li><a href={url('news', locale)}>{locale === 'ro' ? 'Noutăți' : locale === 'de' ? 'Aktuelles' : 'News'}</a></li>
         <li><a href={url('staff', locale)}>{locale === 'ro' ? 'Conducere și personal' : locale === 'de' ? 'Schulleitung und Kollegium' : 'Leadership and staff'}</a></li>
         <li><a href={url('contact', locale)}>{locale === 'ro' ? 'Contact și program' : locale === 'de' ? 'Kontakt und Sprechzeiten' : 'Contact and office hours'}</a></li>
-        <li><a href={settings.links.noteInCatalog} rel="noopener" target="_blank">NoteInCatalog <span class="vh">{L('external')}</span></a></li>
-        <li><a href={settings.links.classroom} rel="noopener" target="_blank">Google Classroom <span class="vh">{L('external')}</span></a></li>
+        <li><a href={url('german', locale)}>{locale === 'ro' ? 'Limba germană și DSD' : locale === 'de' ? 'Deutsch und DSD' : 'German and the DSD'}</a></li>
       </ul>
     </nav>
 
@@ -63,8 +62,8 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
       <ul role="list">
         {
           AUDIENCES.map((a) => {
-            const first = a.links.find((x) => x.route);
-            return <li><a href={first?.route ? url(first.route, locale, first.params, first.query) : url('home', locale)}>{ui(locale, `audiences.${a.id}`)}</a></li>;
+            const first = a.links[0];
+            return <li><a href={first ? url(first.route, locale, first.params, first.query) : url('home', locale)}>{ui(locale, `audiences.${a.id}`)}</a></li>;
           })
         }
       </ul>

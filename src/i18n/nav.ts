@@ -144,13 +144,12 @@ export const NAV: NavItem[] = [
   { id: 'contact', label: l('Contact', 'Kontakt', 'Contact'), route: 'contact', match: ['contact'] },
 ];
 
-/** Audience router (home page). External links use `href`. */
+/** Audience router (home page). */
 export interface AudienceLink {
   label: L;
-  route?: RouteId;
+  route: RouteId;
   params?: Record<string, string>;
   query?: Record<string, string>;
-  href?: 'noteInCatalog' | 'classroom';
 }
 export const AUDIENCES: { id: 'elevi' | 'parinti' | 'viitori' | 'profesori'; links: AudienceLink[] }[] = [
   {
@@ -166,31 +165,31 @@ export const AUDIENCES: { id: 'elevi' | 'parinti' | 'viitori' | 'profesori'; lin
   {
     id: 'parinti',
     links: [
-      { label: l('Catalogul electronic', 'Elektronisches Notenbuch', 'Electronic gradebook'), href: 'noteInCatalog' },
       { label: l('Regulamente școlare', 'Schulordnungen', 'School regulations'), route: 'documents', query: { cat: 'regulamente' } },
       { label: l('Burse', 'Stipendien', 'Scholarships and grants'), route: 'documents', query: { cat: 'burse' } },
       { label: l('Evaluarea Națională', 'Nationale Evaluierung', 'National Assessment'), route: 'guide', params: { kind: 'evaluare-nationala' } },
+      { label: l('Conducere și personal', 'Schulleitung und Kollegium', 'Leadership and staff'), route: 'staff' },
       { label: l('Contact secretariat', 'Sekretariat kontaktieren', 'Contact the office'), route: 'contact' },
     ],
   },
   {
     id: 'elevi',
     links: [
-      { label: l('Catalogul electronic', 'Elektronisches Notenbuch', 'Electronic gradebook'), href: 'noteInCatalog' },
-      { label: l('Google Classroom', 'Google Classroom', 'Google Classroom'), href: 'classroom' },
       { label: l('Bacalaureat', 'Bakkalaureat', 'Baccalaureate'), route: 'guide', params: { kind: 'bacalaureat' } },
       { label: l('Diploma DSD', 'Deutsches Sprachdiplom (DSD)', 'German Language Diploma (DSD)'), route: 'guide', params: { kind: 'dsd' } },
+      { label: l('Olimpiade și concursuri', 'Olympiaden und Wettbewerbe', 'Olympiads and competitions'), route: 'guide', params: { kind: 'olimpiade' } },
+      { label: l('Proiecte și Erasmus+', 'Projekte und Erasmus+', 'Projects and Erasmus+'), route: 'projects' },
       { label: l('Coetus și Consiliul Elevilor', 'Coetus und Schülerrat', 'Coetus and the Student Council'), route: 'coetus' },
     ],
   },
   {
     id: 'profesori',
     links: [
-      { label: l('Google Classroom', 'Google Classroom', 'Google Classroom'), href: 'classroom' },
-      { label: l('Catalogul electronic', 'Elektronisches Notenbuch', 'Electronic gradebook'), href: 'noteInCatalog' },
-      { label: l('Documente și regulamente', 'Dokumente und Ordnungen', 'Documents and regulations'), route: 'documents' },
-      { label: l('Proiecte Erasmus+', 'Erasmus+-Projekte', 'Erasmus+ projects'), route: 'projects' },
       { label: l('Conducere și personal', 'Schulleitung und Kollegium', 'Leadership and staff'), route: 'staff' },
+      { label: l('Documente și regulamente', 'Dokumente und Ordnungen', 'Documents and regulations'), route: 'documents' },
+      { label: l('Posturi și concursuri', 'Stellen und Wettbewerbe', 'Vacancies and appointments'), route: 'documents', query: { cat: 'posturi' } },
+      { label: l('Rapoarte și strategie', 'Berichte und Strategie', 'Reports and strategy'), route: 'documents', query: { cat: 'rapoarte' } },
+      { label: l('Proiecte Erasmus+', 'Erasmus+-Projekte', 'Erasmus+ projects'), route: 'projects' },
     ],
   },
 ];
