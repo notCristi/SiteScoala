@@ -11,13 +11,14 @@
  * The project config is bypassed (`configFile: false`) so the Cloudflare adapter does not
  * replace Vite's runnable SSR environment — we only need the .astro compiler here.
  */
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { getViteConfig } from 'astro/config';
 import { createServer } from 'vite';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.join(root, 'docs/svg-preview.html');
 const fontDir = process.env.FONT_DIR ?? '/tmp/claude-0/fonts';
 
