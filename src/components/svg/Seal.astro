@@ -81,7 +81,7 @@ const decorative = title === '';
       </>
     )}
   </g>
-  <path class="legend" fill={legendFill} d={legendTop + legendBottom} />
+  <path class="legend" fill={legendFill} fill-rule="evenodd" d={legendTop + legendBottom} />
   <g class="crest">
     {crestBacking && <path fill={crestBacking} d={crestBack} />}
     <path fill={crestFill} fill-rule="evenodd" d={crest} />

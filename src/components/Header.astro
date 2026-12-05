@@ -4,7 +4,6 @@ import { NAV } from '~/i18n/nav';
 import { url, type RouteId } from '~/i18n/routes';
 import { ui } from '~/i18n/ui';
 import Icon from '~/components/svg/Icon.astro';
-import CrestMark from '~/components/svg/CrestMark.astro';
 import type { SiteSettings } from '~/server/content';
 
 interface Props {
@@ -61,7 +60,7 @@ const L = (k: string) => ui(locale, k);
   <div class="masthead">
     <div class="wrap masthead__row">
       <a class="brand" href={url('home', locale)} aria-label={`${ui(locale, 'schoolFull')} — ${L('home')}`}>
-        <CrestMark class="brand__crest" />
+        <img class="brand__crest" src="/brand/honterus-seal-small.svg" width="56" height="56" alt="" decoding="async" />
         <span class="brand__text">
           <span class="brand__kicker">{L('schoolKicker')}</span>
           <span class="brand__name"><span class="brand__given">Johannes </span>Honterus</span>
@@ -421,14 +420,14 @@ const L = (k: string) => ui(locale, k);
     margin-right: auto;
     min-height: 3rem;
   }
-  .brand :global(.brand__crest) {
-    width: 2.4rem;
-    height: auto;
+  .brand__crest {
+    width: 3.5rem;
+    height: 3.5rem;
     flex: none;
     transform-origin: 0 50%;
     transition: transform 200ms var(--ease-out);
   }
-  .is-condensed .brand :global(.brand__crest) {
+  .is-condensed .brand__crest {
     transform: scale(0.8);
   }
   .brand__text {
