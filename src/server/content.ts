@@ -36,8 +36,7 @@ export interface SiteSettings {
     lat: number;
     lng: number;
   };
-  links: { noteInCatalog: string; classroom: string; youtube?: string; facebook?: string; instagram?: string };
-  hero: { mediaId?: string };
+  links: { youtube?: string; facebook?: string; instagram?: string };
   facts?: { label: { ro: string; de?: string; en?: string }; value: string }[];
 }
 
@@ -53,8 +52,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
     lat: 45.641,
     lng: 25.588,
   },
-  links: { noteInCatalog: 'https://app.noteincatalog.ro/login', classroom: 'https://classroom.google.com' },
-  hero: {},
+  links: {},
 };
 
 /** Objects merge over the defaults; arrays and scalars replace them. */

@@ -1,0 +1,79 @@
+---
+/**
+ * <HonterusHero3D> — the home title page's paper-and-ink maquette of the Honterus courtyard: the Black Church,
+ * the Honterus statue and school buildings B and C (renderer: src/scripts/honterus-hero-3d.ts).
+ *
+ * Decorative (aria-hidden): the <h1> and the lead already name the school and the courtyard.
+ * The box takes its size from CSS only, so nothing shifts (CLS 0). The canvas starts transparent on a paper
+ * ground and fades in (280 ms) once its first frame is drawn. Without JavaScript or WebGL, or if the GPU context is
+ * lost, the cached courtyard frieze (/brand/courtyard-frieze.svg, also used by the footer) is shown instead.
+ *
+ * Edge fades are set by the parent through custom properties: --h3d-fl / --h3d-fr / --h3d-ft / --h3d-fb
+ * (how far the paper reaches in from the left, right, top and bottom edge).
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<div class:list={['h3d', className]} aria-hidden="true" data-h3d>
+  <canvas data-honterus-3d></canvas>
+  <img class="h3d__fallback" src="/brand/courtyard-frieze.svg" width="1600" height="260" alt="" loading="lazy" decoding="async" />
+</div>
+
+<script>
+  import { mount } from '~/scripts/honterus-hero-3d';
+  mount();
+</script>
+
+<style>
+  .h3d {
+    position: relative;
+    overflow: hidden;
+    background: var(--paper);
+    pointer-events: none;
+    user-select: none;
+  }
+  .h3d canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 280ms ease-out;
+  }
+  .h3d[data-ready] canvas {
+    opacity: 1;
+  }
+  /* the scene dissolves into the page: paper reaches in from every edge */
+  .h3d::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--paper), rgb(247 243 234 / 0) var(--h3d-fl, 6%), rgb(247 243 234 / 0) calc(100% - var(--h3d-fr, 6%)), var(--paper)),
+      linear-gradient(180deg, var(--paper), rgb(247 243 234 / 0) var(--h3d-ft, 8%), rgb(247 243 234 / 0) calc(100% - var(--h3d-fb, 12%)), var(--paper));
+  }
+  .h3d__fallback {
+    display: none;
+    position: absolute;
+    left: 0;
+    bottom: 10%;
+    width: 100%;
+    height: auto;
+    opacity: 0.4;
+  }
+  :global(.no-js) .h3d__fallback,
+  .h3d[data-state='fallback'] .h3d__fallback {
+    display: block;
+  }
+  .h3d[data-state='fallback'] canvas {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .h3d canvas {
+      transition: none;
+    }
+  }
+</style>

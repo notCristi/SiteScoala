@@ -1,15 +1,13 @@
 ---
-/** Site settings (admin only): contact block, external links, home hero image, cache. */
-import { eq } from 'drizzle-orm';
+/** Site settings (admin only): contact block, external links, cache. (The home hero is the fixed 3D maquette, not a setting.) */
 import Admin from '~/layouts/Admin.astro';
 import Flash from '~/components/admin/Flash.astro';
-import MediaPicker from '~/components/admin/MediaPicker.astro';
 import { db, schema as s } from '~/server/db';
 import { getSettings } from '~/server/content';
 import { audit, can } from '~/server/admin/audit';
 import { purge, purgeEverything } from '~/server/admin/purge';
 import { translator } from '~/server/admin/i18n';
-import { flashFrom, mediaLite } from '~/server/admin/view';
+import { flashFrom } from '~/server/admin/view';
 import { badRequest, readForm, str } from '~/server/admin/util';
 
 const user = Astro.locals.admin!;
@@ -48,33 +46,27 @@ if (Astro.request.method === 'POST') {
     lng: Number(fd.get('lng')) || 25.588,
   };
   const links = {
-    noteInCatalog: url('noteInCatalog') ?? '',
-    classroom: url('classroom') ?? '',
     youtube: url('youtube'),
     facebook: url('facebook'),
     instagram: url('instagram'),
   };
-  const heroId = str(fd.get('heroMediaId'), 64);
   if (!Object.keys(errors).length) {
     const now = Date.now();
     const rows = [
       { key: 'contact', valueJson: JSON.stringify(contact) },
       { key: 'links', valueJson: JSON.stringify(links) },
-      { key: 'hero', valueJson: JSON.stringify(heroId ? { mediaId: heroId } : {}) },
     ];
     for (const r of rows)
       await db()
         .insert(s.settings)
         .values({ ...r, updatedAt: now, updatedBy: user.id })
         .onConflictDoUpdate({ target: s.settings.key, set: { valueJson: r.valueJson, updatedAt: now, updatedBy: user.id } });
-    await audit(Astro, 'update', 'settings', 'contact,links,hero');
+    await audit(Astro, 'update', 'settings', 'contact,links');
     await purge(Astro, ['settings', 'announcements']);
     return Astro.redirect('/admin/setari?ok=okSaved', 303);
   }
 }
 const st = await getSettings();
-const media = await mediaLite([st.hero.mediaId]);
-const [heroRow] = st.hero.mediaId ? await db().select({ id: s.mediaAssets.id }).from(s.mediaAssets).where(eq(s.mediaAssets.id, st.hero.mediaId)) : [];
 const c = st.contact;
 const flash = flashFrom(Astro.url);
 const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
@@ -112,8 +104,6 @@ const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
         <legend>{t('set_links')}</legend>
         {(
           [
-            ['noteInCatalog', t('set_nic')],
-            ['classroom', t('set_classroom')],
             ['youtube', 'YouTube'],
             ['facebook', 'Facebook'],
             ['instagram', 'Instagram'],
@@ -126,12 +116,6 @@ const errText = (k: string) => (errors[k] ? t(errors[k]) : '');
     <aside class="edit__side">
       <section class="card card--lapis actions actions-bar">
         <button class="btn btn--primary" name="_action" value="save">{t('save')}</button>
-      </section>
-      <section class="card">
-        <div class="f">
-          <span class="lbl">{t('set_hero')}</span>
-          <MediaPicker name="heroMediaId" value={heroRow ? (st.hero.mediaId ?? '') : ''} media={st.hero.mediaId ? media.get(st.hero.mediaId) : undefined} t={t} />
-        </div>
       </section>
     </aside>
   </form>

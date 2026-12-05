@@ -88,7 +88,7 @@ Paginile fixe (Despre școală, Istorie, Curtea Honterus, ciclurile, Germană ș
 Mesajele trimise prin formularul de contact (cu verificare anti-spam). Marcați-le **Citit** sau **Arhivat**. Răspundeți din e-mailul școlii.
 
 ## 12. Setări și redirecționări (administratori)
-- **Setări:** adresă, telefoane, e-mail, program secretariat, linkuri NoteInCatalog și Google Classroom, imaginea de pe prima pagină.
+- **Setări:** adresă, telefoane, e-mail, program secretariat, link spre hartă, linkuri YouTube / Facebook / Instagram. Ilustrația de pe prima pagină este o machetă 3D fixă a Curții Honterus și nu se alege din Setări.
 - **Redirecționări:** adresele vechi (`/lic/...`) trimit spre paginile noi. Coloana „accesări” arată ce se folosește încă. Adăugați o regulă: *de la* `/lic/pagina-veche/` → *către* `/ro/pagina-noua`.
 - **Jurnal:** cine a modificat ce și când.
 
@@ -185,7 +185,7 @@ Feste Seiten (Über die Schule, Geschichte, Honterushof, Schulstufen, Deutsch un
 Über das Kontaktformular eingegangene Nachrichten (mit Spam-Prüfung). Als **Gelesen** oder **Archiviert** markieren; Antwort über die E-Mail-Adresse der Schule.
 
 ## 12. Einstellungen und Weiterleitungen (Administratoren)
-- **Einstellungen:** Anschrift, Telefon, E-Mail, Sprechzeiten des Sekretariats, Links zu NoteInCatalog und Google Classroom, Bild der Startseite.
+- **Einstellungen:** Anschrift, Telefon, E-Mail, Sprechzeiten des Sekretariats, Kartenlink, Links zu YouTube, Facebook und Instagram. Die Abbildung auf der Startseite ist ein festes 3D-Modell des Honterushofs und wird nicht in den Einstellungen gewählt.
 - **Weiterleitungen:** alte Adressen (`/lic/...`) führen auf die neuen Seiten; die Spalte „Aufrufe“ zeigt, was noch benutzt wird. Neue Regel: *von* `/lic/alte-seite/` → *nach* `/de/neue-seite`.
 - **Protokoll:** wer hat was wann geändert.
 
