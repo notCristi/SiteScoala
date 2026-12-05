@@ -3,11 +3,12 @@
  * Honterus seal — vector build pipeline.
  *
  * Source of truth: docs/assets/logo-original.png (the new official emblem supplied by the school).
- * 1. The woodcut crest (Kronstadt crown-and-roots arms in a Renaissance cartouche) is traced
- *    with potrace from scripts/brand/crest-source-bw.png (masked, 4× upscaled, thresholded crop).
+ * 1. The woodcut crest (Kronstadt crown-and-roots arms in a Renaissance cartouche) and the blackletter
+ *    „Johannes Honterus” are traced with potrace from bitmaps made by trace-prep.py (6× upscale,
+ *    ink-preserving threshold), mapped through the ring-fitted ellipse in logo-measure.json.
  * 2. Rings are constructed geometrically (concentric circles, measured from the original).
- * 3. The legend is set on arcs from real fonts (Liberation Serif — Times-metric; UnifrakturMaguntia —
- *    Fraktur) and converted to outlines, so the SVG has no font dependency.
+ * 3. The roman legend is set from Liberation Serif (Times-metric) outlines, each glyph at the angle measured
+ *    for it in the original, so the SVG has no font dependency.
  *
  * Outputs (committed, so this script only runs when the mark must be regenerated):
  *   public/brand/honterus-seal.svg            full colour master
@@ -43,124 +44,149 @@ export const BLUE = '#001F77'; // sampled from the original: rgb(0, 31, 119)
 async function buildGeometry() {
 const opentype = (await import('opentype.js')).default;
 const potrace = (await import('potrace')).default;
-const load = (f) => {
-  const b = fs.readFileSync(path.join(here, 'fonts', f));
+const M = JSON.parse(fs.readFileSync(path.join(here, 'logo-measure.json'), 'utf8'));
+const serif = (() => {
+  const b = fs.readFileSync(path.join(here, 'fonts', 'LiberationSerif-Regular.ttf'));
   return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-};
-const frak = load('UnifrakturMaguntia-Book.ttf');
-const serif = load('LiberationSerif-Regular.ttf');
-
+})();
+const upm = serif.unitsPerEm;
 const C = 500;
-const f = (n) => Math.round(n * 10) / 10;
+const rad = (d) => (d * Math.PI) / 180;
 
+/** Original-raster pixel → ideal 1000-unit seal (inverse of the fitted ring ellipse). */
+const S = M.S;
+const toVB = (ox, oy) => {
+  const dx = ox - M.centre[0], dy = oy - M.centre[1];
+  return [C + S[0][0] * dx + S[0][1] * dy, C + S[1][0] * dx + S[1][1] * dy];
+};
 
-/** Six-spoke asterisk used between „Brașov” and „Kronstadt”. */
-function asterisk(cx, cy, r, w) {
-  let d = '';
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI) / 3 + Math.PI / 2;
-    const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
-    const nx = (-Math.sin(a) * w) / 2, ny = (Math.cos(a) * w) / 2;
-    d += `M${f(cx - dx + nx)} ${f(cy - dy + ny)}L${f(cx + dx + nx)} ${f(cy + dy + ny)}L${f(cx + dx - nx)} ${f(cy + dy - ny)}L${f(cx - dx - nx)} ${f(cy - dy - ny)}Z`;
+/**
+ * Six-petal asterisk between „Brașov” and „Kronstadt”, as in the original: pointed, lens-shaped
+ * petals around a solid hub, one petal on the radial axis. Drawn as a single non-overlapping
+ * outline (valley → tip → valley …) so it fills cleanly under any fill rule.
+ */
+function asterisk(cx, cy, len, rot) {
+  const v = len * 0.24, w = len * 0.21;
+  const pt = (a, along, across) => {
+    const ux = Math.cos(a), uy = Math.sin(a);
+    return `${f(cx + ux * along - uy * across)} ${f(cy + uy * along + ux * across)}`;
+  };
+  const valley = (a) => pt(a, v * Math.cos(Math.PI / 6), v * Math.sin(Math.PI / 6));
+  let d = `M${valley(rot - Math.PI / 3)}`;
+  for (let i = 0; i < 6; i++) {
+    const a = rot + (i * Math.PI) / 3;
+    d += `C${pt(a, len * 0.42, -w)} ${pt(a, len * 0.82, -w * 0.62)} ${pt(a, len, 0)}`;
+    d += `C${pt(a, len * 0.82, w * 0.62)} ${pt(a, len * 0.42, w)} ${valley(a)}`;
   }
-  return d;
+  return `${d}Z`;
 }
 
 /**
- * Set text on a circular baseline of radius r.
- * dir = 1  → clockwise, glyph tops point outward (upper legend).
- * dir = -1 → counter-clockwise, tops point inward (lower legend, reads left→right).
- * Tracking is solved so the run spans exactly spanDeg degrees (measured from the original).
+ * Roman legend: Liberation Serif (Times-metric) outlines, each glyph placed at the angle where the
+ * original has it (measured ink box, logo-measure.json). Size and baseline radius are solved per run
+ * by least squares from every glyph's measured inner and outer ink radius against the font's glyph
+ * boxes, so letter heights match the original to a fraction of a unit.
+ * dir = 1 → upper legend, tops outward;  dir = -1 → lower legend, tops inward.
  */
-function arcText(segments, r, centerDeg, dir, spanDeg) {
-  let L0 = 0, n = 0;
-  for (const s of segments) {
-    const gl = s.font.stringToGlyphs(s.text);
-    gl.forEach((g, i) => {
-      L0 += (g.advanceWidth * s.size) / s.font.unitsPerEm;
-      if (i < gl.length - 1) L0 += (s.font.getKerningValue(g, gl[i + 1]) * s.size) / s.font.unitsPerEm;
-      n++;
+function fitRuns(runs, dir, skipFit) {
+  const rows = [];
+  for (const run of runs) {
+    const chars = [...run.text.replace(/ /g, '')];
+    if (chars.length !== run.glyphs.length) throw new Error(`glyph count mismatch: ${run.text}`);
+    chars.forEach((ch, i) => {
+      if (ch === '*' || skipFit.includes(ch)) return;
+      const bb = serif.charToGlyph(ch).getBoundingBox();
+      const m = run.glyphs[i];
+      if (dir === 1) { rows.push([bb.y1 / upm, m.r0]); if (ch !== 'i') rows.push([bb.y2 / upm, m.r1]); }
+      else { rows.push([-bb.y2 / upm, m.r0]); rows.push([-bb.y1 / upm, m.r1]); }
     });
   }
-  const tracking = ((spanDeg * Math.PI) / 180 * r - L0) / n;
-  let ang = (centerDeg * Math.PI) / 180 + (dir * (spanDeg * Math.PI)) / 180 / 2;
-  let out = '';
-  for (const s of segments) {
-    const gl = s.font.stringToGlyphs(s.text);
-    gl.forEach((g, i) => {
-      let adv = (g.advanceWidth * s.size) / s.font.unitsPerEm + tracking;
-      if (i < gl.length - 1) adv += (s.font.getKerningValue(g, gl[i + 1]) * s.size) / s.font.unitsPerEm;
-      const half = adv / 2 / r;
-      const mid = ang - dir * half;
-      if (s.star) {
-        const rr = r - s.size * 0.33;
-        out += asterisk(C + rr * Math.cos(mid), C - rr * Math.sin(mid), s.size * 0.27, s.size * 0.075);
-      } else {
-        const rr = r + dir * (s.dy || 0);
-        const px = C + rr * Math.cos(mid), py = C - rr * Math.sin(mid);
-        const th = ((dir === 1 ? 90 : -90) - (mid * 180) / Math.PI) * (Math.PI / 180);
-        const cs = Math.cos(th), sn = Math.sin(th);
-        const T = (x, y) => `${f(px + x * cs - y * sn)} ${f(py + x * sn + y * cs)}`;
-        for (const c of g.getPath(-adv / 2 + tracking / 2, 0, s.size).commands) {
-          if (c.type === 'M') out += `M${T(c.x, c.y)}`;
-          else if (c.type === 'L') out += `L${T(c.x, c.y)}`;
-          else if (c.type === 'Q') out += `Q${T(c.x1, c.y1)} ${T(c.x, c.y)}`;
-          else if (c.type === 'C') out += `C${T(c.x1, c.y1)} ${T(c.x2, c.y2)} ${T(c.x, c.y)}`;
-          else if (c.type === 'Z') out += 'Z';
-        }
-      }
-      ang -= dir * 2 * half;
-    });
-  }
-  return out;
+  const n = rows.length, sx = rows.reduce((a, r) => a + r[0], 0), sy = rows.reduce((a, r) => a + r[1], 0);
+  const sxx = rows.reduce((a, r) => a + r[0] * r[0], 0), sxy = rows.reduce((a, r) => a + r[0] * r[1], 0);
+  const size = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  const rb = (sy - size * sx) / n;
+  const rms = Math.sqrt(rows.reduce((a, [x, y]) => a + (rb + size * x - y) ** 2, 0) / n);
+  console.log(`  fit ${runs.map((r) => r.text).join(' + ')}: size ${size.toFixed(2)}, baseline r ${rb.toFixed(2)}, rms ${rms.toFixed(2)}`);
+  return { size, rb };
 }
 
-const seg = (font, size, text, [a0, a1], dy = 0) =>
-  arcText([{ font, size, text, dy }], P.topR, (a0 + a1) / 2, 1, a0 - a1);
-
-// NB: the official artwork spells the German line „Naționalkolleg” (with Romanian ț).
-// We reproduce the mark faithfully; site copy uses the correct German „Nationalkolleg”.
-const legendTop =
-  seg(serif, P.serifSize, 'Colegiul Național', P.s1) +
-  seg(frak, P.frakSize, 'Johannes Honterus', P.s2, P.frakDy) +
-  seg(serif, P.serifSize, P.germanLine ?? '-Naționalkolleg', P.s3);
-const legendBottom = arcText(
-  [
-    { font: serif, size: P.botSize, text: 'Brașov ' },
-    { font: serif, size: P.botSize, text: 'o', star: true },
-    { font: serif, size: P.botSize, text: ' Kronstadt' },
-  ],
-  P.botR, P.botCenter, -1, P.botSpan,
-);
+function placedRun(run, dir, { size, rb }) {
+  const chars = [...run.text.replace(/ /g, '')];
+  const gl = chars.map((ch) => (ch === '*' ? null : serif.charToGlyph(ch)));
+  let out = '';
+  chars.forEach((ch, i) => {
+    const m = run.glyphs[i];
+    const mid = rad((m.a0 + m.a1) / 2);
+    if (!gl[i]) {
+      const rr = (m.r0 + m.r1) / 2, len = (m.r1 - m.r0) / 2;
+      out += asterisk(C + rr * Math.cos(mid), C - rr * Math.sin(mid), len, -mid);
+      return;
+    }
+    const bb = gl[i].getBoundingBox();
+    const px = C + rb * Math.cos(mid), py = C - rb * Math.sin(mid);
+    const th = rad((dir === 1 ? 90 : -90) - (mid * 180) / Math.PI);
+    const cs = Math.cos(th), sn = Math.sin(th);
+    const T = (x, y) => `${f(px + x * cs - y * sn)} ${f(py + x * sn + y * cs)}`;
+    const x0 = (-(bb.x1 + bb.x2) / 2) * size / upm;
+    for (const c of gl[i].getPath(x0, 0, size).commands) {
+      if (c.type === 'M') out += `M${T(c.x, c.y)}`;
+      else if (c.type === 'L') out += `L${T(c.x, c.y)}`;
+      else if (c.type === 'Q') out += `Q${T(c.x1, c.y1)} ${T(c.x, c.y)}`;
+      else if (c.type === 'C') out += `C${T(c.x1, c.y1)} ${T(c.x2, c.y2)} ${T(c.x, c.y)}`;
+      else if (c.type === 'Z') out += 'Z';
+    }
+  });
+  return out;
+}
 
 const trace = (file, opts) =>
   new Promise((res, rej) =>
     potrace.trace(file, { blackOnWhite: true, ...opts }, (e, svg) => (e ? rej(e) : res(svg))),
   );
-
-const crestSvg = await trace(path.join(here, 'crest-source-bw.png'), {
-  turdSize: 8, alphaMax: 1, optCurve: true, optTolerance: 0.4,
-});
-const silSvg = await trace(path.join(here, 'crest-silhouette.png'), { turdSize: 200, optTolerance: 1 });
-// crest-source-bw.png = crop (330,260)… of the 1254px original, upscaled ×4.
-const k = P.k;
-const toViewBox = (svgText) => [...svgText.matchAll(/<path d="([^"]+)"/g)]
+/** potrace SVG (bitmap px of a SCALE× crop at box[0..1]) → path data in seal units. */
+const tracedPath = (svgText, box) => [...svgText.matchAll(/<path d="([^"]+)"/g)]
   .map((m) => m[1])
   .join('')
   .replace(/(-?\d+(?:\.\d+)?)[ ,]+(-?\d+(?:\.\d+)?)/g, (_, x, y) => {
-    const ox = 330 + parseFloat(x) / 4, oy = 260 + parseFloat(y) / 4;
-    return `${f((ox - P.ocx) * k + C)} ${f((oy - P.ocy) * k + C)}`;
+    const [vx, vy] = toVB(box[0] + parseFloat(x) / M.scale, box[1] + parseFloat(y) / M.scale);
+    return `${f(vx)} ${f(vy)}`;
   })
   .replace(/\s*([MCLZ])\s*/g, '$1');
-const crest = toViewBox(crestSvg);
-const crestBack = toViewBox(silSvg);
+
+// Blackletter „Johannes Honterus”: traced from the original. No font reproduces its swashed J
+// and looped H, so the lettering itself is the source.
+const fraktur = tracedPath(
+  await trace(path.join(here, 'fraktur-source-bw.png'), { turdSize: 30, alphaMax: 0.85, optCurve: true, optTolerance: 0.25 }),
+  M.frakturBox,
+);
+// One size and one baseline for both roman runs of the upper legend (the raster's residual
+// distortion would otherwise give them 2 units of difference); the lower legend is fitted alone.
+const topFit = fitRuns([M.runs.colegiul, M.runs.national], 1, 'ț-');
+// NB: the official artwork spells the German line „Naționalkolleg” (with Romanian ț). We reproduce the
+// mark faithfully; "germanLine": "-Nationalkolleg" in logo-params.json gives the corrected spelling.
+const national = { ...M.runs.national, text: P.germanLine ?? M.runs.national.text };
+const legendTop = placedRun(M.runs.colegiul, 1, topFit) + fraktur + placedRun(national, 1, topFit);
+const legendBottom = placedRun(M.runs.city, -1, fitRuns([M.runs.city], -1, 'ș*'));
+
+const crest = tracedPath(
+  await trace(path.join(here, 'crest-source-bw.png'), { turdSize: 18, alphaMax: 1, optCurve: true, optTolerance: 0.4 }),
+  M.crestBox,
+);
+const crestBack = tracedPath(
+  await trace(path.join(here, 'crest-silhouette.png'), { turdSize: 400, optTolerance: 1 }),
+  M.crestBox,
+);
+const nums = [...crestBack.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [+m[1], +m[2]]);
+const xs = nums.map((p) => p[0]), ys = nums.map((p) => p[1]);
+const pad = 4;
+const crestBox = [Math.floor(Math.min(...xs) - pad), Math.floor(Math.min(...ys) - pad)];
+crestBox.push(Math.ceil(Math.max(...xs) + pad) - crestBox[0], Math.ceil(Math.max(...ys) + pad) - crestBox[1]);
 
 const R = P.ringR, t = P.ringT, hair = P.hair;
 return {
   viewBox: '0 0 1000 1000',
   ring: { r: R, t, hair, red: RED, blue: BLUE },
-  legendTop, legendBottom, crest, crestBack,
-  crestBox: [276, 224, 458, 570],
+  legendTop, legendBottom, crest, crestBack, crestBox,
 };
 }
 
@@ -179,11 +205,11 @@ const rings = (ink, red, blue, paper) => `${paper ? `<circle cx="500" cy="500" r
 const seal = (title, ink, red, blue, paper, crestPaper = null, crestInk = null) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="t">
 <title id="t">${title}</title>
 ${rings(ink, red, blue, paper)}
-<path fill="${ink}" d="${legendTop}${legendBottom}"/>
+<path fill="${ink}" fill-rule="evenodd" d="${legendTop}${legendBottom}"/>
 ${crestPaper ? `<path fill="${crestPaper}" d="${crestBack}"/>` : ''}<path fill="${crestInk ?? ink}" fill-rule="evenodd" d="${crest}"/>
 </svg>
 `;
-const crestOnly = (ink, back) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="276 224 458 570" role="img" aria-label="Stema Colegiului Național „Johannes Honterus”"><path fill="${back}" d="${crestBack}"/><path fill="${ink}" fill-rule="evenodd" d="${crest}"/></svg>
+const crestOnly = (ink, back) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometry.crestBox.join(' ')}" role="img" aria-label="Stema Colegiului Național „Johannes Honterus”"><path fill="${back}" d="${crestBack}"/><path fill="${ink}" fill-rule="evenodd" d="${crest}"/></svg>
 `;
 
 const name = 'Colegiul Național „Johannes Honterus” Brașov — Honterus-Nationalkolleg Kronstadt';
@@ -202,10 +228,10 @@ const q = (d) => minPath(d, 0, 0.5);
 const sm = (v) => Math.round(v * 50) / 100;
 out(
   'public/brand/honterus-seal-mono-light-small.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g fill="none" stroke="${PAPER}"><circle cx="250" cy="250" r="${sm(R - t / 2 - 1)}" stroke-width="${sm(t - 2)}"/><circle cx="250" cy="250" r="${sm(R - t * 1.5 + 1)}" stroke-width="${sm(t - 2)}"/></g><path fill="${PAPER}" d="${q(legendTop + legendBottom)}"/><path fill="${PAPER}" d="${q(crestBack)}"/><path fill="${INK}" fill-rule="evenodd" d="${q(crest)}"/></svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g fill="none" stroke="${PAPER}"><circle cx="250" cy="250" r="${sm(R - t / 2 - 1)}" stroke-width="${sm(t - 2)}"/><circle cx="250" cy="250" r="${sm(R - t * 1.5 + 1)}" stroke-width="${sm(t - 2)}"/></g><path fill="${PAPER}" fill-rule="evenodd" d="${q(legendTop + legendBottom)}"/><path fill="${PAPER}" d="${q(crestBack)}"/><path fill="${INK}" fill-rule="evenodd" d="${q(crest)}"/></svg>\n`,
 );
 out(
   'public/brand/honterus-seal-small.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><circle cx="250" cy="250" r="${sm(R)}" fill="#FFFFFF"/><g fill="none"><circle cx="250" cy="250" r="${sm(R - t / 2)}" stroke="${RED}" stroke-width="${sm(t)}"/><circle cx="250" cy="250" r="${sm(R - t * 1.5)}" stroke="${BLUE}" stroke-width="${sm(t)}"/><circle cx="250" cy="250" r="${sm(R)}" stroke="#111111" stroke-width="${sm(hair)}"/><circle cx="250" cy="250" r="${sm(R - 2 * t)}" stroke="#111111" stroke-width="${sm(hair)}"/></g><path fill="#111111" d="${q(legendTop + legendBottom)}"/><path fill="#111111" fill-rule="evenodd" d="${q(crest)}"/></svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><circle cx="250" cy="250" r="${sm(R)}" fill="#FFFFFF"/><g fill="none"><circle cx="250" cy="250" r="${sm(R - t / 2)}" stroke="${RED}" stroke-width="${sm(t)}"/><circle cx="250" cy="250" r="${sm(R - t * 1.5)}" stroke="${BLUE}" stroke-width="${sm(t)}"/><circle cx="250" cy="250" r="${sm(R)}" stroke="#111111" stroke-width="${sm(hair)}"/><circle cx="250" cy="250" r="${sm(R - 2 * t)}" stroke="#111111" stroke-width="${sm(hair)}"/></g><path fill="#111111" fill-rule="evenodd" d="${q(legendTop + legendBottom)}"/><path fill="#111111" fill-rule="evenodd" d="${q(crest)}"/></svg>\n`,
 );
 out('src/brand/seal-geometry.json', JSON.stringify(geometry));
