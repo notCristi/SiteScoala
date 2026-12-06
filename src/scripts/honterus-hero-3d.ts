@@ -644,9 +644,18 @@ function school(o: {
 function buildScene() {
   church();
   statue();
+  // Keep the far street corner fixed as both school fronts turn toward the viewer.
+  const schoolAngle = 24 * Math.PI / 180;
+  const cos = Math.cos(schoolAngle);
+  const sin = Math.sin(schoolAngle);
+  const schoolPoint = (x: number, z: number): V2 => {
+    const dx = x + 65.2;
+    const dz = z - 44;
+    return [-65.2 + dx * cos - dz * sin, 44 + dx * sin + dz * cos];
+  };
   // building B — "old gymnasium", Curtea Honterus 3 (way 315441674)
   school({
-    P: [[-29.4, 29.0], [-1.9, 18.4], [3.2, 31.5], [-24.4, 42.1]],
+    P: [schoolPoint(-29.4, 29), schoolPoint(-1.9, 18.4), schoolPoint(3.2, 31.5), schoolPoint(-24.4, 42.1)],
     floors: [4.7, 9.1, 13.5],
     ridge: 18.5,
     axes: [2.5, 5.6, 8.7, 11.8, 17.6, 20.7, 23.8, 26.9],
@@ -657,7 +666,7 @@ function buildScene() {
   });
   // building C — "old museum / library", Curtea Honterus 5 (way 270786585)
   school({
-    P: [[-65.2, 44.0], [-31.1, 30.0], [-24.3, 47.9], [-60.2, 57.1]],
+    P: [schoolPoint(-65.2, 44), schoolPoint(-31.1, 30), schoolPoint(-24.3, 47.9), schoolPoint(-60.2, 57.1)],
     floors: [4.5, 8.8, 13.0],
     ridge: 17.5,
     axes: [2.4, 5.6, 8.8, 12.0, 15.2, 21.6, 24.8, 28.0, 31.2, 34.4],
@@ -667,9 +676,10 @@ function buildScene() {
     dormers: [6.2, 14.0, 22.8, 30.6],
   });
   // link over the passage between B and C
-  prism([[-31.1, 30.0], [-29.4, 29.0], [-27.3, 34.6], [-29.0, 35.4]], 0, 12.2, WALL, 0.5);
   {
-    const [F] = wall([-31.1, 30.0], [-29.4, 29.0], [-28, 33]);
+    const passage = [schoolPoint(-31.1, 30), schoolPoint(-29.4, 29), schoolPoint(-27.3, 34.6), schoolPoint(-29, 35.4)];
+    prism(passage, 0, 12.2, WALL, 0.5);
+    const [F] = wall(passage[0]!, passage[1]!, centroid(passage));
     pane(F, rounded(F, 0.98, 1.6, 0, 2.6, 0.04), 0.6);
   }
 
