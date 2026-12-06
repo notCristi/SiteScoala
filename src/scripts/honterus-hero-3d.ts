@@ -720,18 +720,9 @@ function school(o: {
 function buildScene() {
   church();
   statue();
-  // Keep the far street corner fixed as both school fronts turn toward the viewer.
-  const schoolAngle = 12 * Math.PI / 180;
-  const cos = Math.cos(schoolAngle);
-  const sin = Math.sin(schoolAngle);
-  const schoolPoint = (x: number, z: number): V2 => {
-    const dx = x + 65.2;
-    const dz = z - 44;
-    return [-65.2 + dx * cos - dz * sin, 44 + dx * sin + dz * cos];
-  };
   // building B — "old gymnasium", Curtea Honterus 3 (way 315441674)
   school({
-    P: [schoolPoint(-29.4, 29), schoolPoint(-1.9, 18.4), schoolPoint(3.2, 31.5), schoolPoint(-24.4, 42.1)],
+    P: [[-29.4, 29], [-1.9, 18.4], [3.2, 31.5], [-24.4, 42.1]],
     floors: [4.7, 9.1, 13.5],
     ridge: 18.5,
     axes: [2.5, 5.6, 8.7, 11.8, 17.6, 20.7, 23.8, 26.9],
@@ -741,7 +732,7 @@ function buildScene() {
   });
   // building C — "old museum / library", Curtea Honterus 5 (way 270786585)
   school({
-    P: [schoolPoint(-65.2, 44), schoolPoint(-31.1, 30), schoolPoint(-24.3, 47.9), schoolPoint(-60.2, 57.1)],
+    P: [[-65.2, 44], [-31.1, 30], [-24.3, 47.9], [-60.2, 57.1]],
     floors: [4.5, 8.8, 13.0],
     ridge: 17.5,
     axes: [2.4, 5.6, 8.8, 12.0, 15.2, 21.6, 24.8, 28.0, 31.2, 34.4],
@@ -750,10 +741,9 @@ function buildScene() {
     dormers: [6.2, 14.0, 22.8, 30.6],
   });
   // link over the passage between B and C
+  prism([[-31.1, 30.0], [-29.4, 29.0], [-27.3, 34.6], [-29.0, 35.4]], 0, 12.2, WALL, 0.5);
   {
-    const passage = [schoolPoint(-31.1, 30), schoolPoint(-29.4, 29), schoolPoint(-27.3, 34.6), schoolPoint(-29, 35.4)];
-    prism(passage, 0, 12.2, WALL, 0.5);
-    const [F] = wall(passage[0]!, passage[1]!, centroid(passage));
+    const [F] = wall([-31.1, 30.0], [-29.4, 29.0], [-28, 33]);
     pane(F, rounded(F, 0.98, 1.6, 0, 2.6, 0.04), 0.6);
   }
 
@@ -881,39 +871,24 @@ function tree(base: V2, h: number) {
       line(prev, q, 0.62 - i * 0.05);
       prev = q;
       if (i < 2) continue;
-      // Hanging sprays fork from the bough. Each paired leaf grows from
-      // its twig, with a folded blade, tapered tip and a fine central vein.
-      for (let g = 0; g < 6; g++) {
-        const az = rnd() * 2 * Math.PI;
-        const span = 0.8 + rnd() * 1.65;
-        const drop = 0.55 + rnd() * 1.1;
-        const curl = rnd() - 0.5;
-        let joint = q;
-        for (let k = 1; k <= 7; k++) {
-          const t = k / 7;
-          const angle = az + curl * t;
-          const tip: V3 = [q[0] + Math.cos(angle)*span*t, q[1]-drop*t*t, q[2]+Math.sin(angle)*span*t];
-          line(joint, tip, 0.36 - 0.15*t);
-          joint = tip;
-          for (const side of [-1,1]) {
-            const yaw = angle + side*(0.66+rnd()*0.7);
-            const l = 0.22+rnd()*0.19;
-            const fall = 0.35+rnd()*0.8;
-            const at = (u:number, width:number, lift=0): V3 => [
-              tip[0]+l*(u*Math.cos(yaw)-width*Math.sin(yaw)),
-              tip[1]+l*(lift-u*fall),
-              tip[2]+l*(u*Math.sin(yaw)+width*Math.cos(yaw))];
-            const head = at(1,0), mid = at(0.47,0,0.09);
-            const left = [at(0.19,-0.16),at(0.47,-0.24),at(0.72,-0.16)];
-            const right = [at(0.19,0.16),at(0.47,0.23),at(0.72,0.14)];
-            const colour = rnd() < 0.30 ? ROOF : LEAF;
-            for (const rim of [left,right]) {
-              const contour = [tip,...rim,head];
-              for (let j=1;j<contour.length;j++) face([mid,contour[j-1]!,contour[j]!],colour,[0,1,0]);
-              path(contour,0.26,false);
-            }
-            path([tip,mid,head],0.23,false);
-          }
+      // three clusters of leaves around each joint, hanging below twigs
+      for (let g = 0; g < 4; g++) {
+        const gc: V3 = [q[0] + (rnd() - 0.5) * 2.6, q[1] - rnd() * 1.0, q[2] + (rnd() - 0.5) * 2.6];
+        line(q, gc, 0.3);
+        for (let k = 0; k < 16; k++) {
+        const c: V3 = [gc[0] + (rnd() - 0.5) * 1.1, gc[1] + (rnd() - 0.6) * 0.7, gc[2] + (rnd() - 0.5) * 1.1];
+        const ld = unit([rnd() - 0.5, -0.4 - rnd() * 0.6, rnd() - 0.5]);
+        const sd = unit(cross(ld, [rnd() - 0.5, 0.2, rnd() - 0.5]));
+        const l = 0.2 + rnd() * 0.14;
+        const w = l * 0.38;
+        const lf: V3[] = [
+          c,
+          [c[0] + ld[0] * l * 0.5 + sd[0] * w, c[1] + ld[1] * l * 0.5 + sd[1] * w, c[2] + ld[2] * l * 0.5 + sd[2] * w],
+          [c[0] + ld[0] * l, c[1] + ld[1] * l, c[2] + ld[2] * l],
+          [c[0] + ld[0] * l * 0.5 - sd[0] * w, c[1] + ld[1] * l * 0.5 - sd[1] * w, c[2] + ld[2] * l * 0.5 - sd[2] * w],
+        ];
+        face(lf, LEAF, [0, 1, 0]);
+        path(lf, 0.38);
         }
       }
     }
@@ -979,7 +954,7 @@ const DEG = Math.PI / 180;
  * level, so verticals stay vertical as in an architectural drawing; a vertical lens shift sets the horizon low.
  * The horizontal field of view is fixed: every canvas shows the same panorama, with more or less sky and paving.
  */
-export const CAM = { eye: [16, 4.5, 6.5] as V3, look: [-44, 4.5, 31] as V3, hfov: 80 * DEG, horizon: -0.4 };
+export const CAM = { eye: [16, 4.5, 6.5] as V3, look: [-44, 4.5, 5] as V3, hfov: 80 * DEG, horizon: -0.4 };
 /** late-morning sun from the south-south-east: it lights the church's south flank; B's shade falls across the court */
 export const SUN = { az: 72 * DEG, el: 42 * DEG };
 /** scene bounds for the shadow frustum */
