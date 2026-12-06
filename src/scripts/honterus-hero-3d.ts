@@ -302,6 +302,10 @@ function church() {
     wedge(S, b - 0.65, b + 0.65, 19, 20.2, 1.2, 1.9, STONE);
     box(S, b - 0.55, b + 0.55, 20.2, 25.6, 0, 1.2, STONE);
     gablet(S, b - 0.55, b + 0.55, 25.6, 1.9, 0, 1.2, STONE);
+    const front: Frame = (s, y, t) => S(s, y, t + 2.7);
+    courses(front, b - 0.75, b + 0.75, 0, 10, 0.64);
+    box(S, b-0.82, b+0.82, 0.62, 0.85, 0, 2.8, STONE, 0.30);
+    box(S, b-0.79, b+0.79, 9.80, 10.0, 1.8, 2.77, STONE, 0.25);
     // pinnacle rising above the gallery: the row of finials is what reads as Gothic from the courtyard axis
     const pc = S(b, 0, 0.55);
     stack([pc[0], pc[2]], Math.atan2(-12.9, 39.5), 4, [[25.6, 0.42], [29.4, 0.42], [33.2, 0]], STONE, 0.5);
@@ -495,30 +499,66 @@ function statue() {
   // figure, facing SSE towards building B
   const d: V2 = [0.105, 0.994];
   const r: V2 = [-d[1], d[0]]; // his right hand side
-  stack(c, 0, 8, [[2.8, 0.46], [3.2, 0.45], [4.25, 0.33], [4.6, 0.31], [4.72, 0.16], [4.8, 0.12], [5.0, 0.15], [5.2, 0.12], [5.3, 0]], BRONZE, 0.3, false);
   const F = frame(c, r, d);
-  // raised right arm, the left hand holding the open book
-  const sh = F(0.3, 4.55, 0.05);
-  const hand = F(0.42, 5.05, 0.95);
-  const ax = unit(sub(hand, sh));
-  const side = unit(cross(ax, [0, 1, 0]));
-  const up = unit(cross(side, ax));
-  const w = 0.075;
-  const corners = (p: V3): V3[] =>
-    [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(([a, b]): V3 => [p[0] + (side[0] * a! + up[0] * b!) * w, p[1] + (side[1] * a! + up[1] * b!) * w, p[2] + (side[2] * a! + up[2] * b!) * w]);
-  const A = corners(sh);
-  const B = corners(hand);
-  for (let i = 0; i < 4; i++) faceRef([A[i]!, A[(i + 1) % 4]!, B[(i + 1) % 4]!, B[i]!], BRONZE, avg3([sh, hand]));
-  faceRef(B, BRONZE, sh);
-  line(sh, hand, 0.4);
-  box(F, -0.5, -0.12, 3.9, 3.96, 0.2, 0.48, BRONZE, 0.3);
+  // Cross sections in the sculptor's frame: shoulders, elbows and wrists need
+  // different widths in profile as well as from the front.
+  type Section = [side: number, height: number, front: number, width: number, depth: number];
+  const sculpt = (sections: Section[], folds = 0, colour = BRONZE) => {
+    const sides = folds ? 24 : 12;
+    let previous: V3[] = [];
+    for (const [s, y, t, w, depth] of sections) {
+      const centre = F(s, y, t);
+      const ring = Array.from({ length: sides }, (_, i) => {
+        const a = i * 2 * Math.PI / sides;
+        const pleat = 1 + folds * Math.cos(8 * a);
+        return F(s + w * Math.cos(a) * pleat, y, t + depth * Math.sin(a) * pleat);
+      });
+      if (previous.length) ring.forEach((v, i) => {
+        const next = (i + 1) % sides;
+        faceRef([previous[i]!, previous[next]!, ring[next]!, v], colour, centre);
+      });
+      previous = ring;
+    }
+    face(previous, colour, [0, 1, 0]);
+  };
+  for (const s of [-0.16, 0.16]) {
+    sculpt([[s,2.8,0.07,0.13,0.23],[s,2.91,0.08,0.13,0.22],[s,3.18,0,0.09,0.10]]);
+  }
+  sculpt([[0,3.04,-0.05,0.46,0.31],[0,3.28,-0.03,0.45,0.30],[0,4.04,0,0.32,0.22],
+    [0,4.52,0,0.42,0.25],[0,4.68,0,0.35,0.22],[0,4.76,0,0.16,0.14]],0.12);
+  for (const s of [-1, 1]) {
+    sculpt([[s*0.29,3.03,0.15,0.08,0.07],[s*0.23,3.68,0.20,0.08,0.08],
+      [s*0.17,4.29,0.22,0.07,0.07],[s*0.23,4.61,0.16,0.10,0.09],[s*0.11,4.73,0.08,0.08,0.08]],0.09);
+  }
+  sculpt([[0,4.70,0,0.11,0.12],[0,4.84,0.02,0.17,0.16],[0,5.02,0.02,0.19,0.17],[0,5.11,0,0.16,0.14]]);
+  sculpt([[0,4.67,0.17,0.035,0.04],[0,4.80,0.16,0.18,0.10],[0,4.96,0.14,0.15,0.065]],0.12);
+  sculpt([[0,4.94,0.18,0.048,0.062],[0,5.02,0.16,0.031,0.043]]);
+  sculpt([[0,5.05,0,0.195,0.17],[0,5.09,0,0.20,0.18],[0,5.23,-0.018,0.18,0.16]]);
+  sculpt([[0.38,4.33,0.26,0.16,0.18],[0.44,4.49,0.35,0.22,0.30],
+    [0.41,4.61,0.27,0.18,0.30],[0.35,4.65,0.12,0.15,0.15]]);
+  sculpt([[0.46,4.50,0.44,0.20,0.20],[0.46,4.69,0.56,0.18,0.19],[0.43,4.85,0.73,0.14,0.15]],0.10);
+  sculpt([[0.43,4.81,0.72,0.09,0.10],[0.42,4.90,0.79,0.075,0.12],[0.42,4.93,0.83,0.05,0.12],
+    [0.42,4.99,1.03,0.024,0.035]]);
+  sculpt([[-0.42,3.92,0.23,0.10,0.12],[-0.46,4.01,0.21,0.17,0.18],[-0.47,4.26,0.09,0.16,0.17],
+    [-0.38,4.55,0,0.19,0.20],[-0.32,4.63,0,0.15,0.16]]);
+  for (const side of [-1, 1]) {
+    const book = [F(-0.43,3.97,0.38),F(-0.43+side*0.24,4.01,0.30),
+      F(-0.43+side*0.24,3.68,0.33),F(-0.43,3.64,0.41)];
+    face(book, rgb(0x474852), outOf(F));
+    path(book,0.6);
+  }
   // flagstone ring around the monument
   path(Array.from({ length: 24 }, (_, i): V3 => [c[0] + Math.cos((i / 24) * Math.PI * 2) * 4.2, 0.02, c[1] + Math.sin((i / 24) * Math.PI * 2) * 4.2]), 0.16);
+}
+
+/** Stepped plaster reveal, timber casements, transom and projecting sill. */
+function casement(F: Frame, s: number, w: number, bottom: number, top: number) {
+  pane(F, rect(F, s, w + 0.24, bottom - 0.1, top + 0.13, 0.06), 0.24, STONE);
+  pane(F, rect(F, s, w, bottom, top, 0.08), 0.42);
+  const transom = top - (top - bottom) * 0.32;
+  pane(F, rect(F, s, 0.055, bottom, top, 0.10), 0.13, WALL);
+  pane(F, rect(F, s, w, transom - 0.025, transom + 0.025, 0.105), 0.13, WALL);
+  box(F, s-w/2-0.16, s+w/2+0.16, bottom-0.13, bottom-0.03, 0, 0.22, STONE, 0.22);
 }
 
 /** One school building: walls, three storeys of window axes, string courses, hip roof with dormers. */
@@ -536,7 +576,7 @@ function school(o: {
   const c = centroid(o.P);
   const [g2, g3, top] = o.floors;
   prism(o.P, 0, top, WALL, 0.65, false);
-  roof([NW, NE, SE, SW], top, o.ridge, 7.0, SCHOOL_ROOF, WALL, 0.55, 0);
+  roof([NW, NE, SE, SW], top, o.ridge, 7.0, SCHOOL_ROOF, WALL, 0.55, 15);
   const [F, L] = wall(NW, NE, c);
   // plinth, rustication of the ground floor, bands, cornice, pilasters
   box(F, 0, L, 0, 0.6, 0, 0.12, WALL, 0.35);
@@ -551,10 +591,10 @@ function school(o: {
     [o.centre + 1.4, o.centre + 1.9],
   ] as const)
     box(F, s0, s1, g2, top - 0.6, 0, 0.12, WALL, 0.3);
-  const t = 0.07;
+  courses(F, 0, L, 0.6, g2 - 0.4, 0.55);
   const win = (sc: number, w: number, first: boolean) => {
-    pane(F, rect(F, sc, w, 1.2, g2 - 1.0, t), 0.45);
-    pane(F, rect(F, sc, w, g2 + 0.95, g3 - 1.05, t), 0.5);
+    if (sc !== o.centre) casement(F, sc, w, 1.2, g2 - 1.0);
+    casement(F, sc, w, g2 + 0.95, g3 - 1.05);
     if (first && o.pediments) {
       const y = g3 - 0.88;
       const h = 0.62;
@@ -562,7 +602,7 @@ function school(o: {
       face([F(sc - pw / 2, y, 0.16), F(sc + pw / 2, y, 0.16), F(sc, y + h, 0.16)], WALL, sub(F(0, 0, 1), F(0, 0, 0)));
       path([F(sc - pw / 2, y, 0.16), F(sc + pw / 2, y, 0.16), F(sc, y + h, 0.16)], 0.55);
     } else line(F(sc - w / 2 - 0.2, g3 - 0.85, 0.12), F(sc + w / 2 + 0.2, g3 - 0.85, 0.12), 0.45);
-    pane(F, rect(F, sc, w, g3 + 0.85, top - 1.1, t), 0.45);
+    casement(F, sc, w, g3 + 0.85, top - 1.1);
   };
   for (const s of o.axes) win(s, 1.2, true);
   // central bay: double window over the entrance
@@ -572,6 +612,24 @@ function school(o: {
     box(F, o.centre - 1.7, o.centre + 1.7, 0, 0.18, 0, 1.0, GRANITE, 0.35);
     box(F, o.centre - 1.4, o.centre + 1.4, 0.18, 0.36, 0, 0.6, GRANITE, 0.35);
   } else pane(F, rounded(F, o.centre, 3.0, 0, 2.6, 0.1), 0.65);
+  const doorWidth = o.door === 'portal' ? 2 : 3;
+  const spring = o.door === 'portal' ? 2.9 : 2.6;
+  path(rounded(F, o.centre, doorWidth + 0.42, 0, spring, 0.13), 0.45, false);
+  line(F(o.centre, 0.35, 0.13), F(o.centre, spring, 0.13), 0.48);
+  for (const dx of [-0.25, 0.25]) {
+    path(rect(F, o.centre + dx * doorWidth, doorWidth * 0.32, 0.55, spring - 0.23, 0.14), 0.30);
+  }
+  // Returns are visible along the passage and from the east end of the courtyard.
+  for (const [start, end] of [[NE, SE], [SW, NW]] as const) {
+    const [side, length] = wall(start, end, c);
+    box(side, 0, length, top - 0.55, top, 0, 0.28, WALL, 0.33);
+    box(side, 0, length, g2 - 0.28, g2, 0, 0.16, WALL, 0.25);
+    for (let x = length / 6; x < length; x += length / 3) {
+      casement(side, x, 1.05, 1.2, g2 - 1);
+      casement(side, x, 1.05, g2 + 0.95, g3 - 1.05);
+      casement(side, x, 1.05, g3 + 0.85, top - 1.1);
+    }
+  }
   // dormers on the courtyard slope
   const depth = Math.hypot(SW[0] - NW[0], SW[1] - NW[1]) / 2;
   for (const s of o.dormers) {
@@ -630,8 +688,8 @@ function buildScene() {
   {
     const [F, L] = wall([-37.3, 16.5], [-45.2, -4.2], front);
     for (let s2 = 2.2; s2 < L - 1; s2 += 2.9) {
-      if (Math.abs(s2 - L / 2) > 1.2) pane(F, rect(F, s2, 1.0, 1.2, 3.2, 0.06), 0.45);
-      pane(F, rect(F, s2, 1.0, 5.3, 7.5, 0.06), 0.45);
+      if (Math.abs(s2 - L / 2) > 1.2) casement(F, s2, 1.0, 1.2, 3.2);
+      casement(F, s2, 1.0, 5.3, 7.5);
     }
     pane(F, rect(F, L / 2, 1.5, 0, 2.9, 0.06), 0.55);
     box(F, 0, L, 4.1, 4.4, 0, 0.12, STONE, 0.3);
@@ -643,6 +701,30 @@ function buildScene() {
   block([[-79.3, -7.7], [-68.8, -14.6], [-62.4, -2.7], [-69.2, 0.9], [-70.4, -1.4], [-74.6, 0.9]], 8, 4);
   block([[-94.2, 1.7], [-91.5, 6.8], [-87.5, 5.8], [-79.2, 18.5], [-77.5, 17.7], [-87.3, -2.1]], 8, 4);
   block([[-82.5, 32.3], [-76.2, 28.6], [-71.8, 35.5], [-79.6, 39.2]], 8, 3.5);
+
+  // The paved lane follows the south walls of nos. 7 and 6. Carry its
+  // kerbs and staggered stone joints beyond the last corner of the court.
+  const [lane] = wall([-37.3,16.5], [-67.1,33.2], [-55,20]);
+  for (const offset of [0.32, 0.85, 5.75]) line(lane(0,0.025,offset), lane(49,0.025,offset),0.19);
+  for (let i=0; i<70; i++) {
+    const s = i * 0.7;
+    line(lane(s,0.023,0.85), lane(s,0.023,5.75),0.075);
+    for (let t=1.35+(i%2)*0.46; t<5.7; t+=0.92) line(lane(s,0.023,t), lane(s+0.7,0.023,t),0.065);
+  }
+  // Continue the street beyond the mapped courtyard. These distant masses
+  // suggest the bend; their individual plots are schematic.
+  const streetPoint = (s: number, t: number): V2 => {
+    const p = lane(s, 0, t);
+    return [p[0], p[2]];
+  };
+  const streetHouse = (start: number, end: number, front: number, back: number, eave: number) =>
+    block([streetPoint(start, front), streetPoint(end, front), streetPoint(end, back), streetPoint(start, back)], eave, 3.2);
+  streetHouse(52, 65, 1, -6, 7.8);
+  streetHouse(65, 78, 1.4, -5, 6.8);
+  streetHouse(49, 64, 10.1, 17, 7.1);
+  streetHouse(64, 76, 9.6, 16, 8.2);
+  streetHouse(80, 90, 12, -4, 7.4);
+  for (const t of [1, 2, 8.6, 9.6]) line(lane(47, 0.02, t), lane(82, 0.02, t), 0.13);
 
   // foliage over the viewer's head: only the lower branches of a tree beside the camera enter the frame
   CASTERS = TRI.length / 9;
@@ -677,8 +759,21 @@ function block(P: V2[], h: number, rh: number): V2 {
   }
   const at = (s: number, t: number): V2 => [u[0] * s + n[0] * t, u[1] * s + n[1] * t];
   const Q: [V2, V2, V2, V2] = s1 - s0 >= t1 - t0 ? [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)] : [at(s0, t1), at(s0, t0), at(s1, t0), at(s1, t1)];
-  roof(Q, h, h + rh, Math.min(s1 - s0, t1 - t0) / 2, ROOF, STONE, 0.4, 0);
-  return centroid(P);
+  roof(Q, h, h + rh, Math.min(s1 - s0, t1 - t0) / 2, ROOF, STONE, 0.4, 11);
+  const inside = centroid(P);
+  // Small-scale street elevations on the existing surveyed footprints.
+  for (let edge=0; edge<P.length; edge++) {
+    const [F,L] = wall(P[edge]!, P[(edge+1)%P.length]!, inside);
+    if (L < 5 || (P[0]![0] === -37.3 && edge === 0)) continue;
+    box(F, 0, L, h-0.24, h, 0, 0.18, WALL, 0.25);
+    const bays = Math.floor(L/3);
+    for (let i=0; i<bays; i++) {
+      const sc = L*(i+0.5)/bays;
+      casement(F,sc,1.02,1.1,3.05);
+      if (h>6) casement(F,sc,1.04,h-3.1,h-1.08);
+    }
+  }
+  return inside;
 }
 
 /** Drawn foliage: ink-outlined leaves gathered along drooping branches (seeded, so every visit draws the same tree). */
@@ -702,24 +797,39 @@ function tree(base: V2, h: number) {
       line(prev, q, 0.62 - i * 0.05);
       prev = q;
       if (i < 2) continue;
-      // three clusters of leaves around each joint, hanging below twigs
-      for (let g = 0; g < 4; g++) {
-        const gc: V3 = [q[0] + (rnd() - 0.5) * 2.6, q[1] - rnd() * 1.0, q[2] + (rnd() - 0.5) * 2.6];
-        line(q, gc, 0.3);
-        for (let k = 0; k < 16; k++) {
-        const c: V3 = [gc[0] + (rnd() - 0.5) * 1.1, gc[1] + (rnd() - 0.6) * 0.7, gc[2] + (rnd() - 0.5) * 1.1];
-        const ld = unit([rnd() - 0.5, -0.4 - rnd() * 0.6, rnd() - 0.5]);
-        const sd = unit(cross(ld, [rnd() - 0.5, 0.2, rnd() - 0.5]));
-        const l = 0.2 + rnd() * 0.14;
-        const w = l * 0.38;
-        const lf: V3[] = [
-          c,
-          [c[0] + ld[0] * l * 0.5 + sd[0] * w, c[1] + ld[1] * l * 0.5 + sd[1] * w, c[2] + ld[2] * l * 0.5 + sd[2] * w],
-          [c[0] + ld[0] * l, c[1] + ld[1] * l, c[2] + ld[2] * l],
-          [c[0] + ld[0] * l * 0.5 - sd[0] * w, c[1] + ld[1] * l * 0.5 - sd[1] * w, c[2] + ld[2] * l * 0.5 - sd[2] * w],
-        ];
-        face(lf, LEAF, [0, 1, 0]);
-        path(lf, 0.38);
+      // Hanging sprays fork from the bough. Each paired leaf grows from
+      // its twig, with a folded blade, tapered tip and a fine central vein.
+      for (let g = 0; g < 6; g++) {
+        const az = rnd() * 2 * Math.PI;
+        const span = 0.8 + rnd() * 1.65;
+        const drop = 0.55 + rnd() * 1.1;
+        const curl = rnd() - 0.5;
+        let joint = q;
+        for (let k = 1; k <= 7; k++) {
+          const t = k / 7;
+          const angle = az + curl * t;
+          const tip: V3 = [q[0] + Math.cos(angle)*span*t, q[1]-drop*t*t, q[2]+Math.sin(angle)*span*t];
+          line(joint, tip, 0.36 - 0.15*t);
+          joint = tip;
+          for (const side of [-1,1]) {
+            const yaw = angle + side*(0.66+rnd()*0.7);
+            const l = 0.22+rnd()*0.19;
+            const fall = 0.35+rnd()*0.8;
+            const at = (u:number, width:number, lift=0): V3 => [
+              tip[0]+l*(u*Math.cos(yaw)-width*Math.sin(yaw)),
+              tip[1]+l*(lift-u*fall),
+              tip[2]+l*(u*Math.sin(yaw)+width*Math.cos(yaw))];
+            const head = at(1,0), mid = at(0.47,0,0.09);
+            const left = [at(0.19,-0.16),at(0.47,-0.24),at(0.72,-0.16)];
+            const right = [at(0.19,0.16),at(0.47,0.23),at(0.72,0.14)];
+            const colour = rnd() < 0.30 ? ROOF : LEAF;
+            for (const rim of [left,right]) {
+              const contour = [tip,...rim,head];
+              for (let j=1;j<contour.length;j++) face([mid,contour[j-1]!,contour[j]!],colour,[0,1,0]);
+              path(contour,0.26,false);
+            }
+            path([tip,mid,head],0.23,false);
+          }
         }
       }
     }
@@ -759,7 +869,7 @@ const xform = (m: M4, p: V3): V3 => [
 // ───────────── shaders (GLSL ES 1.00: valid on WebGL1 and WebGL2) ─────────────
 const HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
 /** elliptical fog around the courtyard, aligned with the church axis: the town around the ensemble dissolves into paper */
-const FOG = 'uniform vec4 F;uniform vec2 R;float fog(vec3 p){vec2 d=p.xz-F.xy;vec2 a=vec2(dot(d,F.zw),dot(d,vec2(-F.w,F.z)))/R;return smoothstep(.95,1.85,length(a));}';
+const FOG = 'uniform vec4 F;uniform vec2 R;float fog(vec3 p){vec2 d=p.xz-F.xy;vec2 a=vec2(dot(d,F.zw),dot(d,vec2(-F.w,F.z)))/R;return smoothstep(1.20,2.12,length(a));}';
 const VS_SHADOW = 'attribute vec3 p;uniform mat4 S;varying float D;void main(){gl_Position=S*vec4(p,1.);D=gl_Position.z*.5+.5;}';
 const FS_SHADOW = `${HP}varying float D;void main(){vec4 e=fract(D*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;}`;
 const VS_MAIN =
@@ -785,7 +895,7 @@ const DEG = Math.PI / 180;
  * level, so verticals stay vertical as in an architectural drawing; a vertical lens shift sets the horizon low.
  * The horizontal field of view is fixed: every canvas shows the same panorama, with more or less sky and paving.
  */
-export const CAM = { eye: [16, 4.5, 6.5] as V3, look: [-44, 4.5, 5] as V3, hfov: 80 * DEG, horizon: -0.4 };
+export const CAM = { eye: [16, 4.5, 6.5] as V3, look: [-44, 4.5, 31] as V3, hfov: 80 * DEG, horizon: -0.4 };
 /** late-morning sun from the south-south-east: it lights the church's south flank; B's shade falls across the court */
 export const SUN = { az: 72 * DEG, el: 42 * DEG };
 /** scene bounds for the shadow frustum */
