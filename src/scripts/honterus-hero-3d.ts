@@ -569,55 +569,130 @@ function school(o: {
   axes: number[]; // window axis positions along the façade (central bay excluded)
   centre: number;
   door: 'portal' | 'gate';
-  pediments: boolean;
   dormers: number[];
 }) {
   const [NW, NE, SE, SW] = o.P;
   const c = centroid(o.P);
   const [g2, g3, top] = o.floors;
-  prism(o.P, 0, top, WALL, 0.65, false);
-  roof([NW, NE, SE, SW], top, o.ridge, 7.0, SCHOOL_ROOF, WALL, 0.55, 15);
   const [F, L] = wall(NW, NE, c);
-  // plinth, rustication of the ground floor, bands, cornice, pilasters
-  box(F, 0, L, 0, 0.6, 0, 0.12, WALL, 0.35);
-  for (let y = 1.1; y < g2 - 0.2; y += 0.55) line(F(0, y, 0.02), F(L, y, 0.02), 0.11);
-  box(F, 0, L, g2 - 0.35, g2, 0, 0.2, WALL, 0.45);
-  box(F, 0, L, g3 - 0.25, g3 + 0.05, 0, 0.12, WALL, 0.35);
-  box(F, 0, L, top - 0.6, top, 0, 0.32, WALL, 0.5);
-  for (const [s0, s1] of [
-    [0, 0.9],
-    [L - 0.9, L],
-    [o.centre - 1.9, o.centre - 1.4],
-    [o.centre + 1.4, o.centre + 1.9],
-  ] as const)
-    box(F, s0, s1, g2, top - 0.6, 0, 0.12, WALL, 0.3);
-  courses(F, 0, L, 0.6, g2 - 0.4, 0.55);
-  const win = (sc: number, w: number, first: boolean) => {
-    if (sc !== o.centre) casement(F, sc, w, 1.2, g2 - 1.0);
-    casement(F, sc, w, g2 + 0.95, g3 - 1.05);
-    if (first && o.pediments) {
-      const y = g3 - 0.88;
-      const h = 0.62;
-      const pw = w + 0.55;
-      face([F(sc - pw / 2, y, 0.16), F(sc + pw / 2, y, 0.16), F(sc, y + h, 0.16)], WALL, sub(F(0, 0, 1), F(0, 0, 0)));
-      path([F(sc - pw / 2, y, 0.16), F(sc + pw / 2, y, 0.16), F(sc, y + h, 0.16)], 0.55);
-    } else line(F(sc - w / 2 - 0.2, g3 - 0.85, 0.12), F(sc + w / 2 + 0.2, g3 - 0.85, 0.12), 0.45);
-    casement(F, sc, w, g3 + 0.85, top - 1.1);
+  const frontNormal = outOf(F);
+  const isB = o.door === 'portal';
+  const shadow: V3 = PANE.map((v, i) => v * 0.76 + INK[i]! * 0.24) as V3;
+  const plaster = (left: number, right: number, low: number, high: number) => {
+    if (high <= low || right <= left) return;
+    face(rect(F, (left + right) / 2, right - left, low, high, 0), WALL, frontNormal);
+    if (low < g2 && high > 1) {
+      // Align joints across piers, including the short strips under the sills.
+      for (let row = 2; row * 0.51 < Math.min(high, g2 - 0.3); row++) {
+        const y = row * 0.51;
+        if (y <= low) continue;
+        line(F(left, y, 0.012), F(right, y, 0.012), 0.16);
+        for (let x = (row % 2) * 0.58; x < right; x += 1.16) {
+          if (x > left) line(F(x, Math.max(low, y - 0.51), 0.012), F(x, y, 0.012), 0.1);
+        }
+      }
+    }
   };
-  for (const s of o.axes) win(s, 1.2, true);
-  // central bay: double window over the entrance
-  win(o.centre, 2.3, true);
-  if (o.door === 'portal') {
-    pane(F, rounded(F, o.centre, 2.0, 0, 2.9, 0.1), 0.65);
-    box(F, o.centre - 1.7, o.centre + 1.7, 0, 0.18, 0, 1.0, GRANITE, 0.35);
-    box(F, o.centre - 1.4, o.centre + 1.4, 0.18, 0.36, 0, 0.6, GRANITE, 0.35);
-  } else pane(F, rounded(F, o.centre, 3.0, 0, 2.6, 0.1), 0.65);
-  const doorWidth = o.door === 'portal' ? 2 : 3;
-  const spring = o.door === 'portal' ? 2.9 : 2.6;
-  path(rounded(F, o.centre, doorWidth + 0.42, 0, spring, 0.13), 0.45, false);
-  line(F(o.centre, 0.35, 0.13), F(o.centre, spring, 0.13), 0.48);
-  for (const dx of [-0.25, 0.25]) {
-    path(rect(F, o.centre + dx * doorWidth, doorWidth * 0.32, 0.55, spring - 0.23, 0.14), 0.30);
+  // Only solid piers and spandrels face the court. The glazing and door
+  // leaves sit behind the wall plane, visible through the carved reveals.
+  for (const [a, b] of [[NE, SE], [SE, SW], [SW, NW]] as const) {
+    faceRef([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], WALL, [c[0], top / 2, c[1]]);
+  }
+  roof(o.P, top, o.ridge, 7, SCHOOL_ROOF, WALL, 0.55, 18);
+  const reveal = (outline: V3[], back: V3[]) => {
+    const centre = avg3(back);
+    outline.forEach((v, i) => {
+      const j = (i + 1) % outline.length;
+      const surface = [v, outline[j]!, back[j]!, back[i]!];
+      face(surface, STONE, sub(centre, avg3(surface)));
+    });
+    path(outline, 0.38);
+  };
+  const band = (left: number, right: number, y: number, height: number, depth: number) =>
+    box(F, left, right, y, y + height, 0, depth, STONE, 0.25);
+  const centres = [...o.axes, o.centre].sort((a, b) => a - b);
+  for (const [i, sc] of centres.entries()) {
+    const central = sc === o.centre;
+    const left = i ? (centres[i - 1]! + sc) / 2 : 0;
+    const right = i + 1 < centres.length ? (sc + centres[i + 1]!) / 2 : L;
+    const sideDoor = !isB && (i === 2 || i === centres.length - 3);
+    for (const [floor, low, high] of [[0, 0, g2], [1, g2, g3], [2, g3, top]] as const) {
+      const entry = floor === 0 && (central || sideDoor);
+      const arched = entry && central;
+      const paired = isB && central && floor > 0;
+      const w = arched ? (isB ? 2 : 2.85) : paired ? 2.55 : 1.32;
+      const sill = entry ? (sideDoor ? 0.85 : 0) : low + (floor ? 0.84 : 1.18);
+      const head = high - (floor === 0 ? 0.88 : 1.08);
+      const spring = head - w / 2;
+      const depth = arched ? 0.86 : entry ? 0.36 : 0.24;
+      const outline = (t: number) => arched ? rounded(F, sc, w, sill, spring, t) : rect(F, sc, w, sill, head, t);
+      const front = outline(0);
+      const back = outline(-depth);
+      plaster(left, sc - w / 2, low, high);
+      plaster(sc + w / 2, right, low, high);
+      plaster(sc - w / 2, sc + w / 2, low, sill);
+      plaster(sc - w / 2, sc + w / 2, head, high);
+      if (arched) {
+        for (let j = 1; j < front.length - 2; j++) {
+          const a = front[j]!, b = front[j + 1]!;
+          face([a, b, [b[0], head, b[2]], [a[0], head, a[2]]], WALL, frontNormal);
+        }
+      }
+      reveal(front, back);
+      pane(F, back, 0.35, shadow);
+      const frameDepth = -depth + 0.035;
+      if (entry) {
+        if (arched) {
+          const outer = rounded(F, sc, w + 0.42, sill, spring, 0.14);
+          const inner = outline(0.14);
+          for (let j = 1; j < outer.length; j++) {
+            face([inner[j-1]!, outer[j-1]!, outer[j]!, inner[j]!], STONE, frontNormal);
+          }
+          path(outer, 0.44, false);
+          reveal(inner, front);
+        }
+        line(F(sc, sill, frameDepth), F(sc, head - 0.1, frameDepth), 0.65);
+        for (const side of [-1, 1]) {
+          path(rect(F, sc + side * w * 0.24, w * 0.34, sill + 0.17, arched ? spring : head - 0.15, frameDepth), 0.46);
+        }
+        const count = sideDoor ? 5 : isB ? 2 : 0;
+        for (let n = 0; n < count; n++) {
+          const extent = w / 2 + 0.26 + (count - n) * 0.13;
+          box(F, sc - extent, sc + extent, n * 0.17, (n + 1) * 0.17, -depth, (count - n) * 0.29, GRANITE, 0.30);
+        }
+      } else {
+        const crossbar = head - (head - sill) * 0.3;
+        const bars = paired ? [-0.27, 0, 0.27] : [0];
+        for (const offset of bars) {
+          const half = paired && offset === 0 ? 0.085 : 0.038;
+          box(F, sc + w * offset - half, sc + w * offset + half, sill, head, -depth, frameDepth, WALL, 0);
+        }
+        box(F, sc-w/2, sc+w/2, crossbar-0.037, crossbar+0.037, -depth, frameDepth + 0.012, WALL, 0);
+        band(sc-w/2-0.15, sc+w/2+0.15, sill-0.12, 0.12, 0.25);
+        band(sc-w/2-0.18, sc+w/2+0.18, head+0.07, 0.12, 0.19);
+        if (floor === 1 && isB) {
+          const half = w / 2 + 0.25;
+          gablet(F, sc-half, sc+half, head+0.20, paired ? 0.51 : 0.34, 0, 0.28, WALL, 0.42);
+          path([F(sc-half+0.15,head+0.25,0.29), F(sc,head+(paired ? 0.59 : 0.43),0.29), F(sc+half-0.15,head+0.25,0.29)],0.26,false);
+        } else if (floor === 1) {
+          path(rect(F, sc, w - 0.15, low + 0.22, sill - 0.22, 0.024), 0.23);
+        }
+      }
+      if (!floor && !entry) {
+        band(left, right, 0, 0.62, 0.07);
+        if (!isB) pane(F, rect(F, sc, 0.76, 0.21, 0.48, 0.085), 0.28, PANE);
+      }
+    }
+  }
+  band(0, L, g2-0.28, 0.28, 0.23);
+  band(0, L, g3-0.08, 0.13, 0.12);
+  band(0, L, top-0.47, 0.24, 0.22);
+  band(-0.08, L+0.08, top-0.23, 0.23, 0.38);
+  for (const x of [0.34, (centres[1]! + centres[2]!) / 2, o.centre - 1.72, o.centre + 1.72,
+    (centres.at(-2)! + centres.at(-3)!) / 2, L - 0.34]) {
+    box(F, x-0.22, x+0.22, g2, top-0.46, 0, 0.13, STONE, 0.18);
+    band(x-0.33, x+0.33, top-0.75, 0.22, 0.24);
+    band(x-0.28, x+0.28, g2, 0.19, 0.20);
   }
   // Returns are visible along the passage and from the east end of the courtyard.
   for (const [start, end] of [[NE, SE], [SW, NW]] as const) {
@@ -634,10 +709,11 @@ function school(o: {
   const depth = Math.hypot(SW[0] - NW[0], SW[1] - NW[1]) / 2;
   for (const s of o.dormers) {
     const d0 = 2.1;
+    const half = isB ? 0.65 : 1.8;
     const yb = top + ((o.ridge - top) * d0) / depth;
-    box(F, s - 0.6, s + 0.6, yb - 0.6, yb + 0.95, -d0 - 1.6, -d0, WALL, 0.4);
-    gablet(F, s - 0.75, s + 0.75, yb + 0.95, 0.55, -d0 - 1.6, -d0 + 0.1, SCHOOL_ROOF, 0.45);
-    pane(F, rect(F, s, 0.7, yb - 0.3, yb + 0.7, -d0 + 0.05), 0.4);
+    box(F, s - half, s + half, yb - 0.6, yb + 0.8, -d0 - 1.6, -d0, WALL, 0.32);
+    pane(F, rect(F, s, half * 1.63, yb, yb + 0.61, -d0 + 0.02), 0.32, shadow);
+    wedge(F, s-half-0.12, s+half+0.12, yb+0.82, yb+1.52, -d0-1.6, -d0+0.18, SCHOOL_ROOF, 0.36);
   }
 }
 
@@ -645,7 +721,7 @@ function buildScene() {
   church();
   statue();
   // Keep the far street corner fixed as both school fronts turn toward the viewer.
-  const schoolAngle = 24 * Math.PI / 180;
+  const schoolAngle = 12 * Math.PI / 180;
   const cos = Math.cos(schoolAngle);
   const sin = Math.sin(schoolAngle);
   const schoolPoint = (x: number, z: number): V2 => {
@@ -661,7 +737,6 @@ function buildScene() {
     axes: [2.5, 5.6, 8.7, 11.8, 17.6, 20.7, 23.8, 26.9],
     centre: 14.73,
     door: 'portal',
-    pediments: true,
     dormers: [8.7, 14.73, 20.7],
   });
   // building C — "old museum / library", Curtea Honterus 5 (way 270786585)
@@ -672,7 +747,6 @@ function buildScene() {
     axes: [2.4, 5.6, 8.8, 12.0, 15.2, 21.6, 24.8, 28.0, 31.2, 34.4],
     centre: 18.43,
     door: 'gate',
-    pediments: false,
     dormers: [6.2, 14.0, 22.8, 30.6],
   });
   // link over the passage between B and C
