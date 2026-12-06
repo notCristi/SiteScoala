@@ -279,80 +279,202 @@ function courses(F: Frame, s0: number, s1: number, y0: number, y1: number, h = 0
 }
 
 // ───────────── the model ─────────────
+/** Dressed sandstone in the courtyard elevation. Each bed has its own bond;
+ * the narrow joints expose the underlying stone-coloured mass. */
+function churchAshlar(F: Frame, left: number, right: number, bottom: number, top: number, seed: number) {
+  let state = seed;
+  const random = () => (state = state * 16807 % 2147483647) / 2147483647;
+  const normal = outOf(F);
+  for (let y = bottom; y < top - 0.04;) {
+    const next = Math.min(top, y + 0.38 + random() * 0.16);
+    for (let x = left; x < right - 0.04;) {
+      const end = Math.min(right, x + 0.48 + random() * 0.67);
+      const tint = 0.94 + random() * 0.06;
+      const colour: V3 = [STONE[0] * tint, STONE[1] * tint, STONE[2] * tint];
+      face(rect(F, (x + end) / 2, end - x - 0.018, y + 0.012, next - 0.012, 0.018), colour, normal);
+      line(F(x, y, 0.025), F(x, next, 0.025), 0.13);
+      x = end;
+    }
+    line(F(left, next, 0.025), F(right, next, 0.025), 0.14);
+    y = next;
+  }
+}
+
+/** Stone moulding swept around the jambs and both arcs; each profile step
+ * has a separate depth so its light and shadow follow the courtyard sun. */
+function archMoulding(F: Frame, sc: number, width: number, sill: number, spring: number,
+  profile: readonly V2[]) {
+  let previous: V3[] | undefined;
+  for (const [offset, depth] of profile) {
+    const ring = pointed(F, sc, width + 2 * offset, sill, spring, depth);
+    if (previous) {
+      for (let j = 1; j < ring.length; j++) {
+        const surface = [previous[j-1]!, previous[j]!, ring[j]!, ring[j-1]!];
+        const inward = sub(F(sc, spring, depth + 2), avg3(surface));
+        face(surface, STONE, inward);
+      }
+    }
+    path(ring, 0.31, false);
+    previous = ring;
+  }
+}
+
+function churchWindow(F: Frame, sc: number, width: number, sill: number, spring: number, lights: number) {
+  const glass: V3 = [0.64, 0.62, 0.58];
+  pane(F, pointed(F, sc, width, sill, spring, 0.05), 0.42, glass);
+  archMoulding(F, sc, width, sill, spring, [[0, 0.06], [0.09, 0.19], [0.16, 0.17], [0.28, 0.30]]);
+  const pitch = width / lights;
+  for (let i = 0; i < lights; i++) {
+    const x = sc - width / 2 + pitch * (i + 0.5);
+    const crown = pointed(F, x, pitch - 0.07, sill, spring, 0.10);
+    path(crown.slice(1, -1), 0.55, false);
+    if (i) box(F, x-pitch/2-0.045, x-pitch/2+0.045, sill, spring, 0.055, 0.205, STONE, 0.22);
+  }
+  for (let y = sill + 0.82; y < spring; y += 0.82)
+    line(F(sc-width/2, y, 0.09), F(sc+width/2, y, 0.09), 0.34);
+  // Foiled tracery above the lancets.
+  const radius = width * 0.125;
+  const cy = spring + width * 0.40;
+  const foil = (r: number) => Array.from({length: 33}, (_, i) => {
+    const a = i * Math.PI / 16;
+    const d = r * (0.82 + 0.18 * Math.cos(4*a));
+    return F(sc + Math.cos(a)*d, cy + Math.sin(a)*d, 0.15);
+  });
+  const inner = foil(radius), outer = foil(radius + 0.07);
+  for (let i = 0; i < 32; i++) face([inner[i]!, outer[i]!, outer[i+1]!, inner[i+1]!], STONE, outOf(F));
+  box(F, sc-width/2-0.27, sc+width/2+0.27, sill-0.16, sill, 0, 0.34, STONE, 0.32);
+}
+
+/** Two distinct southern entries: the divided doorway toward the tower and
+ * the deeper porch toward the choir. The back door is visible through a
+ * genuinely open front, with an intrados between the two planes. */
+function southPortal(F: Frame, sc: number, porch: boolean) {
+  const w = porch ? 3.25 : 3.04;
+  const spring = porch ? 3.4 : 2.85;
+  const front = porch ? 2.35 : 0.85;
+  const half = w / 2 + 0.7;
+  const top = spring + w * 0.8661 + 0.46;
+  const back = 0.075;
+  const opening = pointed(F, sc, w, 0.10, spring, front);
+  const rear = pointed(F, sc, w, 0.10, spring, back);
+  const normal = outOf(F);
+  for (let i = 1; i < opening.length; i++) {
+    const a = opening[i-1]!, b = opening[i]!;
+    const surface = [a,b,rear[i]!,rear[i-1]!];
+    face(surface, STONE, sub(F(sc, spring, front), avg3(surface)));
+    if (i > 1 && i < opening.length-1)
+      face([a,b,[b[0],top,b[2]],[a[0],top,a[2]]], STONE, normal);
+  }
+  for (const side of [-1, 1]) {
+    const x = sc + side * (half + w/2) / 2;
+    box(F, x-0.35, x+0.35, 0, top, 0, front, STONE, 0.26);
+  }
+  archMoulding(F, sc, w, 0.1, spring, [[0,front], [0.09,front+0.14], [0.15,front+0.06], [0.24,front+0.17], [0.37,front+0.14]]);
+  pane(F, rear, 0.5, PANE);
+  const wood: V3 = [0.53, 0.49, 0.43];
+  for (const side of [-1,1]) {
+    const x = sc + side*w*0.24;
+    pane(F, rect(F,x,w*0.46,0.12,spring,back+0.03),0.52,wood);
+    for (const y of [0.36, spring*0.53]) {
+      const field = w * 0.33;
+      const panelTop = y + spring * 0.34;
+      path(rect(F,x,field,y,panelTop,back+0.047),0.48);
+      path(rect(F,x,field-0.10,y+0.055,panelTop-0.055,back+0.048),0.27);
+    }
+    const latch = x - side*w*0.15;
+    pane(F,rect(F,latch,0.055,1.14,1.30,back+0.056),0.38,BRONZE);
+  }
+  if (!porch) box(F, sc-0.085, sc+0.085, 0.1, spring+0.08, back, front-0.2, STONE, 0.38);
+  box(F, sc-half, sc+half, 0, 0.11, 0, front+0.32, GRANITE,0.30);
+  box(F, sc-half-0.09, sc+half+0.09, top-0.12, top+0.05, 0, front+0.16, STONE,0.28);
+  gablet(F, sc-half-0.18, sc+half+0.18, top+0.05, porch ? 1.65 : 1.1, 0, front+0.20, porch ? ROOF : STONE,0.38);
+}
+
 /** Black Church, nave + tower + choir + sacristy. */
 function church() {
-  // hall nave (OSM way 866090448), cornice 28 m, steep two-slope roof, ridge 41 m
+  // hall nave (OSM way 866090448), wall height 21 m, steep two-slope roof, ridge 42 m
   const SW: V2 = [-13.1, -3.0];
   const SE: V2 = [26.4, -15.9];
   const NE: V2 = [18.3, -40.3];
   const NW: V2 = [-21.2, -27.3];
   const nave: V2[] = [NW, [-16.3, -12.6], SW, SE, NE];
   const nc = centroid(nave);
-  prism(nave, 0, 28, STONE, 0.6, false);
-  roof([SW, SE, NE, NW], 28, 41, 0, ROOF, STONE, 0.6, 7);
+  prism(nave, 0, 21, STONE, 0.6, false);
+  roof([SW, SE, NE, NW], 21, 42, 0, ROOF, STONE, 0.6, 28);
 
   // south side (towards the courtyard): six stepped buttresses, five tall pointed windows, the south portal
   const [S, LS] = wall(SW, SE, nc);
-  courses(S, 0, LS, 0, 26.4);
+  churchAshlar(S, 0, LS, 0, 21, 17);
   const bs = [1.2, 9.0, 16.8, 24.6, 32.4, 40.3];
   for (const b of bs) {
-    box(S, b - 0.75, b + 0.75, 0, 10, 0, 2.7, STONE);
-    wedge(S, b - 0.75, b + 0.75, 10, 11.3, 1.9, 2.7, STONE);
-    box(S, b - 0.65, b + 0.65, 11.3, 19, 0, 1.9, STONE);
-    wedge(S, b - 0.65, b + 0.65, 19, 20.2, 1.2, 1.9, STONE);
-    box(S, b - 0.55, b + 0.55, 20.2, 25.6, 0, 1.2, STONE);
-    gablet(S, b - 0.55, b + 0.55, 25.6, 1.9, 0, 1.2, STONE);
-    const front: Frame = (s, y, t) => S(s, y, t + 2.7);
-    courses(front, b - 0.75, b + 0.75, 0, 10, 0.64);
-    box(S, b-0.82, b+0.82, 0.62, 0.85, 0, 2.8, STONE, 0.30);
-    box(S, b-0.79, b+0.79, 9.80, 10.0, 1.8, 2.77, STONE, 0.25);
-    // pinnacle rising above the gallery: the row of finials is what reads as Gothic from the courtyard axis
-    const pc = S(b, 0, 0.55);
-    stack([pc[0], pc[2]], Math.atan2(-12.9, 39.5), 4, [[25.6, 0.42], [29.4, 0.42], [33.2, 0]], STONE, 0.5);
-  }
-  // gallery parapet under the eaves
-  line(S(0, 26.4, 0.05), S(LS, 26.4, 0.05), 0.45);
-  for (let s = 0.6; s < LS; s += 1.1) line(S(s, 26.4, 0.05), S(s, 27.9, 0.05), 0.16);
-  for (let i = 0; i < 5; i++) {
-    const sc = (bs[i]! + bs[i + 1]!) / 2;
-    const portal = i === 1;
-    const P = pointed(S, sc, 3.4, portal ? 12.5 : 7, 20, 0.06);
-    pane(S, P, 0.55);
-    for (const m of [-0.6, 0.6]) line(S(sc + m, portal ? 12.5 : 7, 0.08), S(sc + m, 21.6, 0.08), 0.35);
-    line(S(sc - 1.7, 20, 0.08), S(sc + 1.7, 20, 0.08), 0.25);
-    if (portal) {
-      box(S, sc - 2.3, sc + 2.3, 0, 7.6, 0, 1.1, STONE, 0.4);
-      gablet(S, sc - 2.3, sc + 2.3, 7.6, 2.6, 0, 1.1, STONE, 0.5);
-      pane(S, pointed(S, sc, 2.4, 0, 4.2, 1.16), 0.6);
+    for (const [low, high, half, depth, nextDepth] of [
+      [0, 6.5, 0.79, 2.65, 2.08], [7.28, 13.4, 0.68, 2.08, 1.44], [14.18, 19.3, 0.57, 1.44, 0.86],
+    ] as const) {
+      box(S,b-half,b+half,low,high,0,depth,STONE,0.32);
+      // The oblique view sees the long returns more clearly than the front.
+      const nose: Frame = (s,y,t) => S(b+s,y,depth+t);
+      churchAshlar(nose,-half,half,low,high,Math.round(171+b+high));
+      for (const side of [-1,1]) {
+        const flank: Frame = (s,y,t) => S(b+side*(half+t),y,s);
+        churchAshlar(flank,0,depth,low,high,Math.round(505+b+side+high));
+      }
+      box(S,b-half-0.055,b+half+0.055,high-0.16,high,0,depth+0.10,STONE,0.3);
+      // The offset is solid all the way back to the wall at its lower level.
+      box(S,b-half,b+half,high,high+0.78,0,nextDepth,STONE,0.2);
+      wedge(S,b-half,b+half,high,high+0.78,nextDepth,depth,STONE,0.32);
     }
+    box(S,b-0.92,b+0.92,0,0.78,0,2.78,GRANITE,0.34);
+    wedge(S,b-0.92,b+0.92,0.78,1.02,2.64,2.78,STONE,0.26);
+    const pc = S(b,0,0.68);
+    stack([pc[0],pc[2]],Math.atan2(-12.9,39.5),4,
+      [[19.9,0.43],[21.0,0.43],[21.12,0.49],[21.28,0.49],[23.36,0.12],[23.45,0.18],[23.78,0]],STONE,0.39);
+  }
+  box(S,0,LS,19.94,20.15,0,0.26,STONE,0.36);
+  box(S,0,LS,20.76,21.02,0,0.38,STONE,0.36);
+  for (let i = 0; i < bs.length-1; i++) {
+    const sc = (bs[i]! + bs[i+1]!) / 2;
+    const entrance = i === 1 || i === 3;
+    churchWindow(S,sc,3.8,entrance ? 9.3 : 4.65,15.85,i % 2 ? 4 : 3);
+    if (entrance) southPortal(S,sc,i === 3);
+    else box(S,bs[i]!,bs[i+1]!,0,0.65,0,0.13,GRANITE,0.27);
   }
 
   // west front north of the tower (faces the camera): corner buttress with pinnacle, portal, tall window, gable oculus
   const [W] = wall(NW, [-16.3, -12.6], nc);
-  courses(W, 0, 15.5, 0, 26.4);
-  box(W, 0, 1.5, 0, 24, 0, 2.2, STONE);
-  gablet(W, 0, 1.5, 24, 1.8, 0, 2.2, STONE);
+  courses(W, 0, 15.5, 0, 20.25);
+  box(W, 0, 1.5, 0, 18.5, 0, 2.2, STONE);
+  gablet(W, 0, 1.5, 18.5, 1.8, 0, 2.2, STONE);
   const wp = W(0.75, 0, 1.1);
-  stack([wp[0], wp[2]], Math.atan2(-12.9, 39.5), 4, [[25.8, 0.5], [29.6, 0.5], [33.6, 0]], STONE, 0.5);
-  pane(W, pointed(W, 8.2, 3.6, 10.5, 21, 0.06), 0.5);
-  for (const m of [-0.65, 0.65]) line(W(8.2 + m, 10.5, 0.08), W(8.2 + m, 22.4, 0.08), 0.35);
+  stack([wp[0], wp[2]], Math.atan2(-12.9, 39.5), 4, [[20.3, 0.5], [21.6, 0.5], [24.0, 0]], STONE, 0.5);
+  churchWindow(W, 8.2, 3.6, 10.5, 16.4, 3);
   box(W, 5.6, 10.8, 0, 7.4, 0, 1.0, STONE, 0.4);
   gablet(W, 5.6, 10.8, 7.4, 2.8, 0, 1.0, STONE, 0.5);
   pane(W, pointed(W, 8.2, 2.6, 0, 4.4, 1.06), 0.6);
-  line(W(0, 26.4, 0.05), W(15.5, 26.4, 0.05), 0.45);
+  line(W(0, 20.25, 0.05), W(15.5, 20.25, 0.05), 0.45);
   pane(W, Array.from({ length: 16 }, (_, k): V3 => W(12.8 + Math.cos((k / 16) * Math.PI * 2) * 1.6, 33.2 + Math.sin((k / 16) * Math.PI * 2) * 1.6, 0.06)), 0.5);
 
   // tower (OSM way 1552524394): 10.1 m square, corner buttresses, string courses, belfry, clocks at 31 m
   const T: V2[] = [[-16.3, -12.6], [-13.1, -3.0], [-22.2, 0.1], [-25.4, -9.5]];
   const tc = centroid(T);
   const ang = Math.atan2(-12.9, 39.5); // the church's long axis, ≈ −18° from east
-  stack(tc, ang, 4, [[0, 5.05], [9, 5.05], [18.5, 5.05], [25.5, 5.05], [37.3, 5.05], [37.6, 5.5], [38.3, 5.5]], STONE, 0.6);
+  prism(T, 0, 37.3, STONE, 0.44);
+  stack(tc, ang, 4, [[37.3, 5.05], [37.6, 5.5], [38.3, 5.5]], STONE, 0.6);
   T.forEach((a, i) => {
     const b = T[(i + 1) % 4]!;
     const [F, L] = wall(a, b, tc);
-    courses(F, 0, L, 0, 37.3);
+    churchAshlar(F, 0, L, 0, 13.5, 43+i);
+    courses(F, 0, L, 13.5, 37.3);
+    for (const y of [3.8, 4.53, 17.8, 28.0])
+      box(F,0,L,y-0.14,y,0,0.20,STONE,0.28);
     for (const [s0, s1] of [[0, 1.3], [L - 1.3, L]] as const) {
       box(F, s0, s1, 0, 14, 0, 1.5, STONE, 0.35);
+      const towerPier: Frame = (s, y, t) => F(s, y, 1.5 + t);
+      churchAshlar(towerPier, s0, s1, 0, 14, 907 + i);
+      for (const [edge, direction] of [[s0, -1], [s1, 1]] as const) {
+        const flank: Frame = (s, y, t) => F(edge + direction * t, y, s);
+        churchAshlar(flank, 0, 1.5, 0, 14, 787 + i + direction);
+      }
+      box(F, s0-0.09, s1+0.09, 0, 0.72, 0, 1.61, GRANITE, 0.31);
       wedge(F, s0, s1, 14, 15.2, 0.8, 1.5, STONE);
       box(F, s0, s1, 15.2, 29, 0, 0.8, STONE, 0.35);
       wedge(F, s0, s1, 29, 30, 0, 0.8, STONE);
@@ -372,7 +494,7 @@ function church() {
     line(F(m, 31.2, 0.09), F(m + 0.55, 32.25, 0.09), 0.85);
     line(F(m, 31.2, 0.09), F(m - 1.1, 31.05, 0.09), 0.85);
     // a narrow lancet below the belfry
-    pane(F, pointed(F, m, 0.9, 11, 15, 0.06), 0.4);
+    churchWindow(F, m, 0.94, 4.59, 7.12, 2);
   });
   // flared two-stage baroque roof with gallery and lantern, spire and cross to 65 m
   stack(
@@ -404,33 +526,39 @@ function church() {
     }
   }
 
-  // choir (ways 866090447 + 866090446): narrower, 5/10 polygonal apse, buttresses with pinnacles, roof to 37 m
+  // choir (ways 866090447 + 866090446): narrower, 9/16 exterior apse, buttresses with pinnacles, roof to 37 m
   const o: V2 = [22.55, -27.7];
   const u: V2 = [Math.cos(ang), Math.sin(ang)];
   const n: V2 = [-u[1], u[0]]; // south
   const C = frame(o, u, n);
-  const hw = 8.75;
-  const run = 18;
-  const apse: V2[] = Array.from({ length: 6 }, (_, i): V2 => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    return [run + Math.cos(a) * hw, Math.sin(a) * hw];
+  // Marcu Istrate's exterior plan: the two end facets are parallel to
+  // the choir walls; the interior has a different polygonal closure.
+  const hw = 8.25;
+  const apseSides = 9;
+  const facetAngle = Math.PI / 8;
+  const apseAngle = (i: number) => (i - apseSides / 2) * facetAngle;
+  const radius = hw / Math.cos(facetAngle / 2);
+  const run = 28 - hw;
+  const apse: V2[] = Array.from({ length: apseSides + 1 }, (_, i): V2 => {
+    const a = apseAngle(i);
+    return [run + Math.cos(a) * radius, Math.sin(a) * radius];
   });
   const choirST: V2[] = [[0, -hw], ...apse, [0, hw]];
   const choir = choirST.map(([s, t]): V2 => {
     const p = C(s, 0, t);
     return [p[0], p[2]];
   });
-  prism(choir, 0, 28, STONE, 0.6, false);
+  prism(choir, 0, 21, STONE, 0.6, false);
   // roof: gable over the straight bay, fan over the apse
   const ov = 0.5;
   const eaveP = choirST.map(([s, t]): V3 => {
     const dx = s - (s > run ? run : s);
     const l = Math.hypot(dx, t) || 1;
-    return C(s + (dx / l) * ov, 28, t + (t / l) * ov);
+    return C(s + (dx / l) * ov, 21, t + (t / l) * ov);
   });
   const rA = C(-0.5, 37, 0);
   const rB = C(run, 37, 0);
-  const cref = C(run / 2, 28, 0);
+  const cref = C(run / 2, 21, 0);
   faceRef([eaveP[0]!, eaveP[1]!, rB, rA], ROOF, cref);
   faceRef([eaveP[eaveP.length - 1]!, eaveP[eaveP.length - 2]!, rB, rA], ROOF, cref);
   for (let i = 1; i < eaveP.length - 2; i++) faceRef([eaveP[i]!, eaveP[i + 1]!, rB], ROOF, cref);
@@ -445,17 +573,17 @@ function church() {
   }
   // apse buttresses with pinnacles and windows
   apse.forEach(([s, t], i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const a = apseAngle(i);
     const rad: V2 = [Math.cos(a), Math.sin(a)];
     const pW = C(s, 0, t);
     const radW: V3 = sub(C(s + rad[0], 0, t + rad[1]), pW);
     const B = frame([pW[0], pW[2]], [-radW[2], radW[0]], [radW[0], radW[2]]);
-    box(B, -0.6, 0.6, 0, 22, 0, 2.3, STONE);
-    wedge(B, -0.6, 0.6, 22, 23.4, 1.2, 2.3, STONE);
-    box(B, -0.5, 0.5, 23.4, 28, 0, 1.2, STONE);
+    box(B, -0.6, 0.6, 0, 16.4, 0, 2.3, STONE);
+    wedge(B, -0.6, 0.6, 16.4, 17.4, 1.2, 2.3, STONE);
+    box(B, -0.5, 0.5, 17.4, 21, 0, 1.2, STONE);
     const pc = B(0, 0, 0.75);
-    stack([pc[0], pc[2]], Math.atan2(radW[2], radW[0]), 4, [[28, 0.42], [30.2, 0.42], [33.6, 0]], STONE, 0.5);
-    if (i < 5) {
+    stack([pc[0], pc[2]], Math.atan2(radW[2], radW[0]), 4, [[21, 0.42], [22.2, 0.42], [24.2, 0.10], [24.4, 0.15], [24.7, 0]], STONE, 0.5);
+    if (i < apseSides) {
       const [s2, t2] = apse[i + 1]!;
       const [Fw, Lw] = wall([pW[0], pW[2]], ((): V2 => {
         const q = C(s2, 0, t2);
@@ -464,7 +592,10 @@ function church() {
         const q = C(run - 3, 0, 0);
         return [q[0], q[2]];
       })());
-      pane(Fw, pointed(Fw, Lw / 2, 2.2, 8, 21, 0.06), 0.5);
+      churchAshlar(Fw, 0, Lw, 0, 20.7, 551 + i);
+      box(Fw, 0, Lw, 3.92, 4.12, 0, 0.21, STONE, 0.32);
+      box(Fw, 0, Lw, 20.35, 20.57, 0, 0.25, STONE, 0.32);
+      if (i % 2 === 0) churchWindow(Fw, Lw / 2, 1.76, 4.15, 17.9, 2);
     }
   });
   // the sacristy against the choir's south side, one buttress east of it
@@ -486,8 +617,8 @@ function church() {
   );
   for (const s of [6.2, 11.2]) pane(sac, pointed(sac, s, 1.1, 4, 7.2, hw + 6.06), 0.45);
   for (const s of [15.6]) {
-    box(sac, s, s + 1.3, 0, 24, hw, hw + 2.2, STONE);
-    gablet(sac, s, s + 1.3, 24, 1.6, hw, hw + 2.2, STONE);
+    box(sac, s, s + 1.3, 0, 19.3, hw, hw + 2.2, STONE);
+    gablet(sac, s, s + 1.3, 19.3, 1.6, hw, hw + 2.2, STONE);
   }
 }
 
