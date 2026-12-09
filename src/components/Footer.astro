@@ -20,7 +20,7 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
 <footer class="site-footer">
   <div class="frieze" aria-hidden="true">
     <!-- cached file, not inline: identical on every page (scripts/brand/build-frieze.mjs) -->
-    <img src="/brand/courtyard-frieze.svg" width="1600" height="260" alt="" loading="lazy" decoding="async" />
+    <img src="/brand/courtyard-frieze.svg" width="2400" height="320" alt="" loading="lazy" decoding="async" />
   </div>
   <div class="wrap footer__grid">
     <section class="footer__contact" aria-labelledby="f-contact">
@@ -87,13 +87,16 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
     <img src="/brand/honterus-seal-mono-light-small.svg" width="72" height="72" alt="" loading="lazy" decoding="async" />
     <div>
       <p class="footer__founded">{L('founded')}</p>
-      <p class="footer__small">© {year} {L('schoolFull')} · <span class="colophon">{L('colophon')}</span></p>
+      <p class="footer__small">© {year} {L('schoolFull')}</p>
     </div>
   </div>
 </footer>
 
 <style>
   .site-footer {
+    --focus-ring: var(--on-dark);
+    /* breakpoints in em on the footer itself: they move with the reader's text size (accessibility panel) */
+    container: site-footer / inline-size;
     background: var(--lapis-deep);
     color: var(--on-dark);
     margin-top: var(--s-7);
@@ -107,11 +110,32 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
   }
   .frieze img {
     width: 100%;
-    height: clamp(110px, 16vw, 230px);
+    /* past ~2100 px the frieze grows with the width (2400:320), so wide screens never lose Tâmpa's summit */
+    height: clamp(135px, 19.7vw, max(283px, 100vw * 320 / 2400));
     display: block;
     /* = preserveAspectRatio xMidYMax slice: the ground line stays on the edge, the sides crop away */
     object-fit: cover;
     object-position: 50% 100%;
+  }
+  /* night edition: the courtyard drawn in parchment ink; its sky runs from the page's night paper (same fibre, so no
+     edge where the page ends) down into the footer's night blue behind the roofs */
+  :global(:root[data-theme='dark']) .frieze {
+    background-color: var(--lapis-deep);
+    background-image:
+      var(--paper-grain),
+      linear-gradient(
+        180deg,
+        var(--paper) 0%,
+        var(--paper) 10%,
+        color-mix(in srgb, var(--lapis-deep) 18%, var(--paper)) 30%,
+        color-mix(in srgb, var(--lapis-deep) 45%, var(--paper)) 50%,
+        color-mix(in srgb, var(--lapis-deep) 75%, var(--paper)) 68%,
+        var(--lapis-deep) 86%
+      );
+  }
+  :global(:root[data-theme='dark']) .frieze img {
+    filter: brightness(0) invert(0.9) sepia(0.28);
+    opacity: 0.62;
   }
   .footer__grid {
     display: grid;
@@ -119,12 +143,18 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
     gap: var(--s-6);
     padding-block: var(--s-7) var(--s-6);
   }
-  @media (max-width: 60rem) {
+  @container site-footer (max-width: 60em) {
     .footer__grid {
       grid-template-columns: 1fr 1fr;
     }
     .footer__contact {
       grid-column: 1 / -1;
+    }
+  }
+  /* only reached with enlarged text on a phone (20em = 320 px at the default size): one column */
+  @container site-footer (max-width: 20em) {
+    .footer__grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .footer__title {
@@ -153,7 +183,7 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
     text-decoration-color: rgb(247 243 234 / 0.35);
   }
   .site-footer a:focus-visible {
-    outline-color: var(--paper);
+    outline-color: var(--on-dark);
   }
   .site-footer ul {
     margin: 0;
@@ -204,9 +234,5 @@ const hours = c.hours?.[locale] ?? c.hours?.ro;
     font-size: 0.85rem;
     color: var(--on-dark-2);
     margin-top: 0.2rem;
-  }
-  .colophon {
-    font-family: var(--font-serif);
-    font-style: italic;
   }
 </style>

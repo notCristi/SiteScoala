@@ -5,6 +5,7 @@ import { url, type RouteId } from '~/i18n/routes';
 import { NAV } from '~/i18n/nav';
 import { ui } from '~/i18n/ui';
 import { CATEGORY_LABELS, docUrl } from '~/lib/documents';
+import { ANNOUNCEMENT_CATEGORY_LABELS } from '~/lib/announcements';
 import type { SearchRecord } from '~/lib/search-core';
 
 /** What people type when they mean a page, in every language (a German parent may type "secretariat"). */
@@ -128,7 +129,14 @@ export async function buildSearchIndex(locale: Locale): Promise<SearchRecord[]> 
     });
   }
   for (const n of news) {
-    push({ k: 'news', t: pick(n, 'title', locale).value, s: pick(n, 'summary', locale).value.slice(0, 100), u: url('article', locale, { slug: n.slug }) });
+    const cat = ANNOUNCEMENT_CATEGORY_LABELS[n.category];
+    push({
+      k: 'news',
+      t: pick(n, 'title', locale).value,
+      s: [cat?.[locale], pick(n, 'summary', locale).value.slice(0, 90)].filter(Boolean).join(' · '),
+      u: url('article', locale, { slug: n.slug }),
+      w: cat ? all3(cat) : undefined,
+    });
   }
   for (const p of projects) push({ k: 'page', t: pick(p, 'title', locale).value, s: p.period ?? undefined, u: url('project', locale, { slug: p.slug }) });
   for (const l of life) {

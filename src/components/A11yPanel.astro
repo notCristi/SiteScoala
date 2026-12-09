@@ -1,0 +1,698 @@
+---
+/**
+ * <A11yPanel>: the accessibility panel behind the header's accessibility button (Header.astro, [data-a11y-open]).
+ *
+ * A modal <dialog> sheet on the right, set like a page of the book: rubric kicker, Garamond title, chapters
+ * numbered I–V in rubric, double rules between them. Every option is a native radio group (fieldset + legend,
+ * arrow keys inside a group), drawn as square press-block segments; the chosen one is printed in reverse
+ * (ink ground, paper text), so the state never rests on colour alone. Changes apply at once: the page behind the
+ * light backdrop, and this panel, change as you choose.
+ *
+ * Storage and the before-paint application live in src/scripts/a11y-boot.js; the look of each setting in
+ * src/styles/a11y.css; the reading guide in src/scripts/reading-guide.ts. Without JavaScript the header button is a
+ * plain link to the accessibility statement, and this dialog never opens.
+ */
+import { LOCALE_META, type Locale } from '~/i18n/locales';
+import { url } from '~/i18n/routes';
+import { UI, ui } from '~/i18n/ui';
+import Icon from '~/components/svg/Icon.astro';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const A = (k: keyof typeof UI.a11y) => UI.a11y[k][locale];
+const pct = new Intl.NumberFormat(LOCALE_META[locale].intl, { style: 'percent' });
+const statement = url('accessibility', locale);
+// the report opens the contact form with the topic chosen and this page's address already in the message
+const report = `${url('contact', locale, {}, { despre: 'accesibilitate', pagina: Astro.url.pathname })}#formular`;
+
+type Opt = { value: string; label: string };
+type Field = { name: string; legend: string; hint?: string; opts: Opt[] };
+const sizes = ['', '125', '150', '175'];
+const fields: Record<string, Field> = {
+  spacing: { name: 'spacing', legend: A('spacing'), hint: A('spacingHint'), opts: [{ value: '', label: A('standardF') }, { value: 'wide', label: A('wider') }] },
+  contrast: { name: 'contrast', legend: A('contrast'), hint: A('contrastHint'), opts: [{ value: 'normal', label: A('standardM') }, { value: 'more', label: A('high') }] },
+  links: { name: 'links', legend: A('links'), hint: A('linksHint'), opts: [{ value: '', label: A('standardP') }, { value: 'highlight', label: A('highlightedP') }] },
+  motion: { name: 'motion', legend: A('motion'), hint: A('motionHint'), opts: [{ value: '', label: A('on') }, { value: 'reduce', label: A('off') }] },
+  guide: { name: 'guide', legend: A('guide'), hint: A('guideHint'), opts: [{ value: '', label: A('guideOff') }, { value: 'line', label: A('guideLine') }, { value: 'mask', label: A('guideMask') }] },
+  focus: { name: 'focus', legend: A('focus'), hint: A('focusHint'), opts: [{ value: '', label: A('standardM') }, { value: 'strong', label: A('highlightedM') }] },
+};
+const roman = ['I', 'II', 'III', 'IV', 'V'];
+---
+
+<dialog class="a11y" id="a11y-panel" aria-labelledby="a11y-title" data-a11y-panel>
+  <div class="a11y__sheet">
+    <header class="a11y__head">
+      <div>
+        <p class="kicker">{ui(locale, 'accessibility')}</p>
+        <h2 class="a11y__title" id="a11y-title">{A('title')}</h2>
+      </div>
+      <button type="button" class="a11y__close" data-a11y-close>
+        <span aria-hidden="true">Esc</span><span class="vh">{ui(locale, 'close')}</span>
+      </button>
+    </header>
+    <p class="a11y__intro">{A('intro')}</p>
+
+    <form class="a11y__form" data-a11y-form>
+      {/* I · Text */}
+      <section class="a11y__sec" aria-labelledby="a11y-s1">
+        <h3 class="a11y__h" id="a11y-s1"><span class="a11y__num" aria-hidden="true">{roman[0]}</span>{A('secText')}</h3>
+        <fieldset class="a11y__field">
+          <legend class="a11y__legend">{A('size')}</legend>
+          <div class="seg seg--size">
+            {
+              sizes.map((v, i) => (
+                <label>
+                  <input type="radio" name="text" value={v} />
+                  <span class="seg__face">
+                    <span class="seg__a" aria-hidden="true" style={`font-size: ${1 + i * 0.25}em`}>A</span>
+                    <span class="seg__sub">{pct.format((v ? +v : 100) / 100)}</span>
+                  </span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <fieldset class="a11y__field" aria-describedby="a11y-h-font">
+          <legend class="a11y__legend">{A('font')}</legend>
+          <p class="a11y__hint" id="a11y-h-font">{A('fontHint')}</p>
+          <div class="seg">
+            <label>
+              <input type="radio" name="font" value="" />
+              <span class="seg__face"><span class="seg__sample seg__sample--serif" aria-hidden="true">Aa</span>{A('fontStandard')}</span>
+            </label>
+            <label>
+              <input type="radio" name="font" value="readable" />
+              <span class="seg__face"><span class="seg__sample seg__sample--sans" aria-hidden="true">Aa</span>{A('fontReadable')}</span>
+            </label>
+          </div>
+        </fieldset>
+        {[fields.spacing!].map((f) => (
+          <fieldset class="a11y__field" aria-describedby={`a11y-h-${f.name}`}>
+            <legend class="a11y__legend">{f.legend}</legend>
+            <p class="a11y__hint" id={`a11y-h-${f.name}`}>{f.hint}</p>
+            <div class="seg">
+              {f.opts.map((o) => (
+                <label>
+                  <input type="radio" name={f.name} value={o.value} />
+                  <span class="seg__face">{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </section>
+
+      <div class="double-rule double-rule--soft" aria-hidden="true"></div>
+
+      {/* II · Colours */}
+      <section class="a11y__sec" aria-labelledby="a11y-s2">
+        <h3 class="a11y__h" id="a11y-s2"><span class="a11y__num" aria-hidden="true">{roman[1]}</span>{A('secColour')}</h3>
+        <fieldset class="a11y__field" aria-describedby="a11y-h-theme">
+          <legend class="a11y__legend">{A('theme')}</legend>
+          <p class="a11y__hint" id="a11y-h-theme">{A('themeHint')}</p>
+          <div class="seg">
+            {
+              [
+                { value: '', label: A('themeLight'), sw: 'light' },
+                { value: 'dark', label: A('themeDark'), sw: 'dark' },
+                { value: 'auto', label: A('themeAuto'), sw: 'auto' },
+              ].map((o) => (
+                <label>
+                  <input type="radio" name="theme" value={o.value} />
+                  <span class="seg__face">
+                    <span class:list={['seg__swatch', `seg__swatch--${o.sw}`]} aria-hidden="true" />
+                    {o.label}
+                  </span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        {[fields.contrast!, fields.links!].map((f) => (
+          <fieldset class="a11y__field" aria-describedby={`a11y-h-${f.name}`}>
+            <legend class="a11y__legend">{f.legend}</legend>
+            <p class="a11y__hint" id={`a11y-h-${f.name}`}>{f.hint}</p>
+            <div class="seg">
+              {f.opts.map((o) => (
+                <label>
+                  <input type="radio" name={f.name} value={o.value} />
+                  <span class="seg__face">{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </section>
+
+      <div class="double-rule double-rule--soft" aria-hidden="true"></div>
+
+      {/* III · Motion */}
+      <section class="a11y__sec" aria-labelledby="a11y-s3">
+        <h3 class="a11y__h" id="a11y-s3"><span class="a11y__num" aria-hidden="true">{roman[2]}</span>{A('secMotion')}</h3>
+        {[fields.motion!].map((f) => (
+          <fieldset class="a11y__field" aria-describedby={`a11y-h-${f.name} a11y-h-motion-system`}>
+            <legend class="a11y__legend">{f.legend}</legend>
+            <p class="a11y__hint" id={`a11y-h-${f.name}`}>{f.hint}</p>
+            <div class="seg">
+              {f.opts.map((o) => (
+                <label>
+                  <input type="radio" name={f.name} value={o.value} />
+                  <span class="seg__face">{o.label}</span>
+                </label>
+              ))}
+            </div>
+            <p class="a11y__note" id="a11y-h-motion-system" data-motion-system hidden>{A('motionSystem')}</p>
+          </fieldset>
+        ))}
+      </section>
+
+      <div class="double-rule double-rule--soft" aria-hidden="true"></div>
+
+      {/* IV · Reading */}
+      <section class="a11y__sec" aria-labelledby="a11y-s4">
+        <h3 class="a11y__h" id="a11y-s4"><span class="a11y__num" aria-hidden="true">{roman[3]}</span>{A('secReading')}</h3>
+        {[fields.guide!].map((f) => (
+          <fieldset class="a11y__field a11y__pointer" aria-describedby={`a11y-h-${f.name}`}>
+            <legend class="a11y__legend">{f.legend}</legend>
+            <p class="a11y__hint" id={`a11y-h-${f.name}`}>{f.hint}</p>
+            <div class="seg">
+              {f.opts.map((o) => (
+                <label>
+                  <input type="radio" name={f.name} value={o.value} />
+                  <span class="seg__face">{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <p class="a11y__touch">
+          <strong>{A('guide')}</strong>
+          {A('guideTouch')}
+        </p>
+      </section>
+
+      <div class="double-rule double-rule--soft" aria-hidden="true"></div>
+
+      {/* V · Navigation */}
+      <section class="a11y__sec" aria-labelledby="a11y-s5">
+        <h3 class="a11y__h" id="a11y-s5"><span class="a11y__num" aria-hidden="true">{roman[4]}</span>{A('secNav')}</h3>
+        {[fields.focus!].map((f) => (
+          <fieldset class="a11y__field" aria-describedby={`a11y-h-${f.name}`}>
+            <legend class="a11y__legend">{f.legend}</legend>
+            <p class="a11y__hint" id={`a11y-h-${f.name}`}>{f.hint}</p>
+            <div class="seg">
+              {f.opts.map((o) => (
+                <label>
+                  <input type="radio" name={f.name} value={o.value} />
+                  <span class="seg__face">{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <details class="a11y__keys">
+          <summary>{A('keys')}<Icon name="chevron-down" /></summary>
+          <dl>
+            <div><dt><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></dt><dd>{A('keyTab')}</dd></div>
+            <div><dt><kbd>Enter</kbd></dt><dd>{A('keyEnter')}</dd></div>
+            <div><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>{A('keyArrows')}</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>{A('keyEsc')}</dd></div>
+            {/* ⌘ K on Apple platforms (script below) */}
+            <div><dt><kbd data-kbd>Ctrl K</kbd></dt><dd>{A('keySearch')}</dd></div>
+          </dl>
+        </details>
+      </section>
+    </form>
+
+    <footer class="a11y__foot">
+      <button type="button" class="btn btn--ghost btn--block" data-a11y-reset>{A('reset')}</button>
+      <p class="vh" role="status" data-a11y-status data-done={A('resetDone')}></p>
+      <ul role="list" class="a11y__links">
+        <li><a class="link-arrow" href={statement}>{A('statement')}<Icon name="arrow-right" /></a></li>
+        <li><a class="link-arrow" href={report}>{A('report')}<Icon name="arrow-right" /></a></li>
+      </ul>
+      <p class="margin-note a11y__device">{A('device')}</p>
+    </footer>
+  </div>
+</dialog>
+
+<script>
+  import type { A11yKey, A11yPrefs } from '~/lib/a11y';
+  import { reducedMotion } from '~/lib/motion';
+  import { mountReadingGuide } from '~/scripts/reading-guide';
+
+  const api = window.honterusA11y;
+  const dlg = document.querySelector<HTMLDialogElement>('[data-a11y-panel]');
+  const state = document.querySelector<HTMLElement>('[data-a11y-state]');
+
+  /** the header button's description says when the visitor's own settings are on */
+  const describe = () => {
+    if (state) state.textContent = document.documentElement.dataset.a11y === 'custom' ? (state.dataset.text ?? '') : '';
+  };
+
+  if (api && dlg) {
+    mountReadingGuide();
+    describe();
+    window.addEventListener('honterus:a11y', describe);
+
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of dlg.querySelectorAll('[data-kbd]')) k.textContent = '⌘ K';
+
+    const form = dlg.querySelector<HTMLFormElement>('[data-a11y-form]')!;
+    const status = dlg.querySelector<HTMLElement>('[data-a11y-status]')!;
+    const motionNote = dlg.querySelector<HTMLElement>('[data-motion-system]')!;
+    const radios = (name: A11yKey) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
+    const check = (name: A11yKey, value: string) => {
+      for (const r of radios(name)) r.checked = r.value === value;
+    };
+
+    /** shows the stored choices, with "automatic" settings resolved the way the page shows them */
+    const sync = () => {
+      const p = api.read();
+      const sys = api.system;
+      check('text', p.text ?? '');
+      check('font', p.font ?? '');
+      check('spacing', p.spacing ?? '');
+      check('theme', p.theme ?? '');
+      check('contrast', p.contrast ?? (sys.more.matches ? 'more' : 'normal'));
+      check('links', p.links ?? '');
+      check('guide', p.guide ?? '');
+      check('focus', p.focus ?? '');
+      // the device already asks for reduced motion: "On" cannot win over it, so it is shown off and explained
+      const sysReduce = sys.reduce.matches;
+      for (const r of radios('motion')) r.disabled = sysReduce && r.value === '';
+      check('motion', sysReduce || p.motion ? 'reduce' : '');
+      motionNote.hidden = !sysReduce;
+    };
+
+    form.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLInputElement) || t.type !== 'radio') return;
+      const key = t.name as A11yKey;
+      const p: A11yPrefs = api.read();
+      let value = t.value;
+      // contrast: a choice equal to what the device already asks for is stored as "automatic"
+      if (key === 'contrast' && value === (api.system.more.matches ? 'more' : 'normal')) value = '';
+      if (value) p[key] = value;
+      else delete p[key];
+      status.textContent = '';
+      // a change of paper (theme, contrast) dissolves from one edition into the other, unless motion is off
+      type VT = { ready: Promise<void>; finished: Promise<void> };
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
+      if ((key === 'theme' || key === 'contrast') && doc.startViewTransition && !reducedMotion()) {
+        const root = document.documentElement;
+        root.dataset.vt = 'paper';
+        const vt = doc.startViewTransition(() => api.save(p));
+        // a quick second change skips the first dissolve (the new choice still applies): not an error
+        vt.ready.catch(() => {});
+        vt.finished.catch(() => {}).finally(() => delete root.dataset.vt);
+      } else api.save(p);
+    });
+
+    dlg.querySelector('[data-a11y-reset]')?.addEventListener('click', () => {
+      api.save({});
+      sync();
+      // emptied first, so the same sentence is announced again on a second reset
+      status.textContent = '';
+      requestAnimationFrame(() => (status.textContent = status.dataset.done ?? ''));
+    });
+
+    // open from the header button (a link until the header script turns it into a button)
+    let opener: HTMLElement | null = null;
+    document.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a11y-open]') : null;
+      if (!t) return;
+      e.preventDefault();
+      sync();
+      opener = t;
+      dlg.showModal();
+      t.setAttribute('aria-expanded', 'true');
+    });
+    dlg.querySelector('[data-a11y-close]')?.addEventListener('click', () => dlg.close());
+    // a click on the backdrop (outside the sheet) closes it; Esc is the dialog's own
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    dlg.addEventListener('close', () => {
+      opener?.setAttribute('aria-expanded', 'false');
+      opener?.focus();
+    });
+    // the system or another tab changed something while the panel is open
+    window.addEventListener('honterus:a11y', () => dlg.open && sync());
+  }
+</script>
+
+<style>
+  .a11y {
+    margin: 0 0 0 auto;
+    width: min(27rem, 100vw);
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--rule-ink);
+    background: var(--paper);
+    color: var(--ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* a control reached with Tab never hides under the sticky head (WCAG 2.4.11) */
+    scroll-padding-block: 8.5rem 1rem;
+  }
+  /* light backdrop: the page stays readable behind, so each change can be judged at once */
+  .a11y::backdrop {
+    background: rgb(11 27 77 / 0.16);
+  }
+  .a11y[open] {
+    animation: a11y-in 200ms var(--ease-out);
+  }
+  @keyframes a11y-in {
+    from {
+      opacity: 0;
+      transform: translateX(1.25rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .a11y[open] {
+      animation: none;
+    }
+  }
+  .a11y__sheet {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* head: kicker, title, Esc; it stays at the top while the options scroll */
+  .a11y__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-5) var(--s-5) var(--s-4);
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .a11y__title {
+    margin-top: var(--s-1);
+    font-size: 1.75rem;
+    line-height: 1.1;
+  }
+  .a11y__close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    font-size: var(--t-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+  }
+  .a11y__close:hover {
+    border-color: var(--ink);
+  }
+  .a11y__intro {
+    padding: var(--s-4) var(--s-5) 0;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .a11y__intro::before {
+    content: '¶\00a0';
+    color: var(--rubric);
+  }
+
+  .a11y__form {
+    padding: var(--s-2) var(--s-5) var(--s-4);
+  }
+  .a11y__form .double-rule {
+    margin-block: var(--s-2);
+  }
+  .a11y__sec {
+    padding-block: var(--s-4);
+  }
+  /* chapter heads: rubric Roman numeral, Garamond title */
+  .a11y__h {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+  .a11y__num {
+    min-width: 1.6rem;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    color: var(--rubric);
+  }
+  .a11y__field {
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .a11y__legend {
+    padding: 0;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .a11y__hint,
+  .a11y__note {
+    margin-top: 0.2rem;
+    font-size: var(--t-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .a11y__note {
+    margin-top: var(--s-2);
+    padding-left: var(--s-3);
+    border-left: 2px solid var(--rubric);
+    color: var(--ink);
+  }
+
+  /* segmented choice: square press blocks sharing hairline joints; the chosen block is printed in reverse */
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+    gap: 1px;
+    margin-top: var(--s-2);
+    background: var(--rule-strong);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+  }
+  .seg--size {
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  }
+  .seg label {
+    position: relative;
+    display: flex;
+    background: var(--paper-raised);
+    cursor: pointer;
+  }
+  .seg input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .seg__face {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.6rem;
+    font-size: var(--t-small);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .seg label:hover .seg__face {
+    background: var(--paper-sunk);
+  }
+  .seg input:checked + .seg__face {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .seg input:focus-visible + .seg__face {
+    outline: 3px solid var(--focus-ring, var(--lapis));
+    outline-offset: 2px;
+    position: relative;
+    z-index: 1;
+  }
+  .seg input:disabled {
+    cursor: not-allowed;
+  }
+  .seg input:disabled + .seg__face {
+    color: var(--ink-3);
+    background: var(--paper-sunk);
+  }
+  /* text size: a growing A over the percentage */
+  .seg--size .seg__face {
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 4rem;
+  }
+  .seg__a {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1;
+  }
+  .seg__sub {
+    font-size: var(--t-label);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  /* typeface samples: always the face they name, whatever is chosen */
+  .seg__sample {
+    font-size: 1.3em;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .seg__sample--serif {
+    font-family: 'EB Garamond', 'Garamond Fallback', serif;
+  }
+  .seg__sample--sans {
+    font-family: 'Atkinson Hyperlegible Next', 'Atkinson Fallback', sans-serif;
+  }
+  /* theme swatches: paper, night, and the two halves for "automatic" */
+  .seg__swatch {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1px solid currentColor;
+    border-radius: 1px;
+  }
+  .seg__swatch--light {
+    background: #f7f3ea;
+  }
+  .seg__swatch--dark {
+    background: #0e1118;
+  }
+  .seg__swatch--auto {
+    background: linear-gradient(135deg, #f7f3ea 50%, #0e1118 50%);
+  }
+
+  /* the reading guide follows a mouse: on touch screens a short note stands in for the option */
+  .a11y__touch {
+    display: none;
+    margin-top: var(--s-4);
+    font-size: var(--t-small);
+    color: var(--ink-2);
+  }
+  .a11y__touch strong {
+    display: block;
+    color: var(--ink);
+  }
+  @media (hover: none), (pointer: coarse) {
+    .a11y__pointer {
+      display: none;
+    }
+    .a11y__touch {
+      display: block;
+    }
+  }
+
+  /* keyboard shortcuts */
+  .a11y__keys {
+    margin-top: var(--s-4);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .a11y__keys summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+  }
+  .a11y__keys summary::-webkit-details-marker {
+    display: none;
+  }
+  .a11y__keys summary :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: transform 200ms var(--ease-out);
+  }
+  .a11y__keys[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .a11y__keys dl {
+    margin: 0 0 var(--s-3);
+  }
+  .a11y__keys dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--s-3);
+    padding: 0.45rem 0;
+    border-top: 1px solid var(--rule);
+    font-size: var(--t-small);
+  }
+  .a11y__keys dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--rule-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius);
+    background: var(--paper-raised);
+    font-family: var(--font-sans);
+    font-size: 0.85em;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .a11y__foot {
+    margin-top: auto;
+    padding: var(--s-4) var(--s-5) var(--s-6);
+    border-top: 1px solid var(--rule-ink);
+    background: color-mix(in srgb, var(--paper-sunk) 55%, transparent);
+  }
+  .a11y__links {
+    margin: var(--s-3) 0 0;
+    padding: 0;
+  }
+  .a11y__device {
+    margin-top: var(--s-3);
+  }
+
+  @media (max-width: 30rem) {
+    .a11y__head,
+    .a11y__intro,
+    .a11y__form,
+    .a11y__foot {
+      padding-inline: var(--s-4);
+    }
+  }
+
+  /* Windows High Contrast / forced colours: backgrounds are dropped, so the chosen block uses the system highlight */
+  @media (forced-colors: active) {
+    .seg input:checked + .seg__face {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .seg__swatch {
+      forced-color-adjust: none;
+    }
+  }
+</style>

@@ -1,0 +1,309 @@
+/* ─────────────────────────────────────────────────────────────
+   Accessibility preferences (public site only; imported by src/layouts/Base.astro after global.css).
+   The visitor's choices arrive as data-* attributes on <html>, set before the first paint by
+   src/scripts/a11y-boot.js. Unlayered on purpose: a reader's own setting must win over every component style,
+   the way a user stylesheet does, hence the !important on the overrides that touch component rules.
+
+   Text      data-text="125|150|175"   data-font="readable"   data-spacing="wide"
+   Colour    data-theme="light|dark"   data-contrast="more"   data-links="highlight"
+   Motion    data-motion="reduce"
+   Reading   data-guide="line|mask"    (overlay: src/scripts/reading-guide.ts)
+   Focus     data-focus="strong"
+   ───────────────────────────────────────────────────────────── */
+
+/* the sticky header's measured height (Header.astro): focus and anchors land below it, whatever the text size */
+html {
+  scroll-padding-top: calc(var(--header-live, var(--header-h)) + 1rem);
+}
+
+/* ───── Night edition ─────
+   Only by the reader's choice (the site is always light by default). Not an inversion: the same book printed on
+   night paper. Iron-gall black ground, parchment ink, cinnabar rubric and a pale lapis for links; surfaces rise in
+   three steps (page, band, sheet); rules are softened parchment; the one primary button is printed in parchment;
+   floating sheets (search, menus, this panel) carry a deep shadow instead of an ink frame.
+   The 3D hero draws its own moonlit version (honterus-hero-3d.ts, NIGHT_*) on exactly this --paper. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0e1118;
+  --paper-sunk: #12161f;
+  --paper-raised: #171c27;
+  --ink: #ebe5d8;
+  --ink-2: #b9b3a6;
+  --ink-3: #948f87;
+  --rule: rgb(235 229 216 / 0.11);
+  --rule-strong: rgb(235 229 216 / 0.4);
+  --rule-ink: rgb(235 229 216 / 0.42);
+  --rubric: #ea6f63;
+  --rubric-soft: #3a1a19;
+  --lapis: #a7b8ee;
+  --lapis-hover: #c9d4f6;
+  --lapis-soft: #182038;
+  --lapis-deep: #0c1630;
+  --lapis-fill: #2a3d78;
+  --lapis-fill-hover: #33498c;
+  --on-dark: #ebe5d8;
+  --on-dark-2: #b8b9c9;
+  --btn-bg: #ebe5d8;
+  --btn-bg-hover: #fffaf0;
+  --btn-fg: #0e1118;
+  --shadow-sheet: 0 0 0 1px rgb(235 229 216 / 0.07), 0 28px 70px -12px rgb(0 0 0 / 0.7);
+  /* night paper: the faintest fibre, so large dark fields do not look like a flat screen (body, footer frieze) */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .92 0 0 0 0 .9 0 0 0 0 .85 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  scrollbar-color: #2c3243 var(--paper);
+}
+:root[data-theme='dark'] ::selection {
+  background: rgb(234 111 99 / 0.34);
+  color: #fff8ec;
+}
+:root[data-theme='dark'] body {
+  background-image: var(--paper-grain);
+}
+/* one accent red at night: the rubric, also where the day edition uses its pale reds on the night-blue panels */
+:root[data-theme='dark'] :is(.footer__title, .years time, .coetus .kicker) {
+  color: var(--rubric);
+}
+/* floating sheets: raised paper, a hairline and depth instead of a parchment frame */
+:root[data-theme='dark'] :is(.search, .a11y, .mobile-menu) {
+  background: var(--paper-raised);
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-sheet);
+}
+:root[data-theme='dark'] :is(.a11y__head, .a11y__foot) {
+  background: var(--paper-raised);
+}
+:root[data-theme='dark'] .a11y__foot {
+  background: color-mix(in srgb, var(--paper) 55%, var(--paper-raised));
+}
+:root[data-theme='dark'] :is(.search, .a11y, .mobile-menu)::backdrop {
+  background: rgb(4 6 10 / 0.62);
+}
+:root[data-theme='dark'] .a11y::backdrop {
+  background: rgb(4 6 10 / 0.32);
+}
+:root[data-theme='dark'] .mega,
+:root[data-theme='dark'] .mega::after {
+  background: var(--paper-raised);
+}
+:root[data-theme='dark'] .mega {
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.75);
+}
+/* tipped-in plates: a soft parchment hairline, photographs a touch less bright than the paper around them */
+:root[data-theme='dark'] .plate {
+  outline-color: rgb(235 229 216 / 0.22);
+}
+:root[data-theme='dark'] :is(.plate img, .pgal__plate img) {
+  filter: brightness(0.92);
+}
+:root[data-theme='dark'] .pgal__card {
+  box-shadow:
+    0 0 0 5px var(--paper),
+    0 0 0 6px rgb(235 229 216 / 0.16),
+    0 22px 44px -20px rgb(0 0 0 / 0.8);
+}
+:root[data-theme='dark'] .chip:not([aria-pressed='true'], [aria-current='true']) {
+  background: var(--paper-raised);
+}
+/* the heritage woodcut stays a printed plate, a little dimmed so it does not glare */
+:root[data-theme='dark'] .plate--dark {
+  filter: brightness(0.9);
+}
+
+/* ───── High contrast: pure white and black, darker red and blue, every rule visible ───── */
+:root[data-contrast='more'] {
+  --paper: #fff;
+  --paper-sunk: #f2f2f2;
+  --paper-raised: #fff;
+  --ink: #000;
+  --ink-2: #1c1c1c;
+  --ink-3: #333;
+  --rule: rgb(0 0 0 / 0.55);
+  --rule-strong: #000;
+  --rubric: #8a0010;
+  --rubric-soft: #ffe0dc;
+  --lapis: #001a70;
+  --lapis-hover: #000f45;
+  --lapis-soft: #dde5ff;
+  --lapis-fill: #001a70;
+  --lapis-fill-hover: #000f45;
+  --rubric-fill: #8a0010;
+}
+:root[data-theme='dark'][data-contrast='more'] {
+  --paper-grain: none;
+  --rule-ink: #fff;
+  --btn-bg: #fff;
+  --btn-bg-hover: #fff;
+  --btn-fg: #000;
+  --paper: #000;
+  --paper-sunk: #0b0b0b;
+  --paper-raised: #121212;
+  --ink: #fff;
+  --ink-2: #f0f0f0;
+  --ink-3: #d6d6d6;
+  --rule: rgb(255 255 255 / 0.6);
+  --rule-strong: #fff;
+  --rubric: #ff9f95;
+  --rubric-soft: #3d1214;
+  --lapis: #c4d3ff;
+  --lapis-hover: #e1e9ff;
+  --lapis-soft: #16203d;
+  --lapis-fill: #2346c2;
+  --lapis-fill-hover: #2d52d4;
+  --rubric-fill: #b0121e;
+}
+:root[data-contrast='more'] a:not(.btn) {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: max(1px, 0.07em);
+}
+:root[data-contrast='more'] :is(.plate, .pgal__card) {
+  outline-color: var(--ink);
+}
+:root[data-contrast='more'] :is(.btn--ghost, .chip, input, select, textarea) {
+  border-color: var(--ink);
+}
+
+/* ───── Text size: every size on the site is in rem, so the whole page grows in proportion ───── */
+:root[data-text='125'] {
+  font-size: 125%;
+}
+:root[data-text='150'] {
+  font-size: 150%;
+}
+:root[data-text='175'] {
+  font-size: 175%;
+}
+
+/* larger or wider text on a narrow screen: long words (addresses, German compounds) break instead of overflowing */
+:root:is([data-text], [data-spacing='wide']) :is(h1, h2, h3, h4, p, li, a, dt, dd, td, th, figcaption, legend, label, address, blockquote) {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* ───── Easy-to-read type: Atkinson Hyperlegible Next (Braille Institute) everywhere, upright, lining figures ───── */
+:root[data-font='readable'] {
+  --font-serif: var(--font-sans);
+}
+:root[data-font='readable'] :is(.prose, .lead, figcaption, .margin-note, blockquote, .pgal__desc) {
+  font-style: normal !important;
+  font-variant-numeric: lining-nums proportional-nums !important;
+}
+
+/* ───── Wider spacing: at least the WCAG 2.2 text-spacing values (SC 1.4.12) ───── */
+:root[data-spacing='wide'] body {
+  line-height: 1.8;
+}
+:root[data-spacing='wide'] body * {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+:root[data-spacing='wide'] :is(p, li, dd, dt, td, th, blockquote, figcaption, label, .lead, .prose, .margin-note) {
+  line-height: 1.8 !important;
+}
+:root[data-spacing='wide'] :is(h1, h2, h3, h4) {
+  line-height: 1.3 !important;
+}
+:root[data-spacing='wide'] .prose > p + * {
+  margin-top: 2em;
+}
+:root[data-spacing='wide'] .prose li + li {
+  margin-top: 0.8em;
+}
+
+/* changing the paper (theme, contrast) in the panel: a slow dissolve between the two editions */
+:root[data-vt='paper']::view-transition-old(*),
+:root[data-vt='paper']::view-transition-new(*) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ───── Animations off (the system setting is handled by the @media blocks in global.css and the components) ───── */
+:root[data-motion='reduce'] {
+  scroll-behavior: auto !important;
+}
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+:root[data-motion='reduce'] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ───── Highlighted links: every link underlined and tinted, so none hides as plain text ───── */
+:root[data-links='highlight'] a:not(.btn) {
+  text-decoration-line: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-decoration-color: currentColor !important;
+  text-underline-offset: 0.22em !important;
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* ───── Strong focus: ink ring inside a yellow halo, visible on paper, photos and the night panels alike ───── */
+:root[data-focus='strong'] :focus-visible {
+  outline: 3px solid #0b0c10 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 9px #ffd400 !important;
+  border-radius: 2px;
+}
+
+/* ───── Reading guide (markup and pointer tracking: src/scripts/reading-guide.ts) ───── */
+.reading-guide {
+  --rg-y: -100vh;
+  --rg-h: 2.6rem;
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  pointer-events: none;
+}
+.reading-guide[data-mode='mask'] {
+  --rg-h: 5.5rem;
+}
+.reading-guide__line,
+.reading-guide__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  will-change: transform;
+}
+.reading-guide__line {
+  height: var(--rg-h);
+  transform: translateY(calc(var(--rg-y) - var(--rg-h) / 2));
+  background: color-mix(in srgb, var(--rubric) 9%, transparent);
+  border-block: 2px solid var(--rubric);
+}
+.reading-guide__shade {
+  height: 100vh;
+  background: rgb(11 27 77 / 0.55);
+}
+:root[data-theme='dark'] .reading-guide__shade {
+  background: rgb(0 0 0 / 0.66);
+}
+.reading-guide__shade--top {
+  transform: translateY(calc(var(--rg-y) - var(--rg-h) / 2 - 100%));
+  border-bottom: 2px solid var(--rubric);
+}
+.reading-guide__shade--bottom {
+  transform: translateY(calc(var(--rg-y) + var(--rg-h) / 2));
+  border-top: 2px solid var(--rubric);
+}
+.reading-guide:not([data-mode='mask']) .reading-guide__shade,
+.reading-guide[data-mode='mask'] .reading-guide__line {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .reading-guide {
+    display: none;
+  }
+}
+@media print {
+  .reading-guide {
+    display: none;
+  }
+}

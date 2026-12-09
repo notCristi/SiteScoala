@@ -5,6 +5,7 @@
  */
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
 import Picture from '~/components/Picture.astro';
 import CrestMark from '~/components/svg/CrestMark.astro';
 import { pick } from '~/i18n/locales';
@@ -41,7 +42,9 @@ const noteOf = new Map(events.filter((e) => e.sourceUrl).map((e) => [e.id, ++not
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} kicker="Annales Scholae Coronensis" title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: ({ ro: 'Școala', de: 'Schule', en: 'Our school' } as const)[locale], route: 'school' }, { label: title }]} />
+  <PageHead locale={locale} kicker="Annales Scholae Coronensis" title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: ({ ro: 'Școala', de: 'Schule', en: 'Our school' } as const)[locale], route: 'school' }, { label: title }]}>
+    <SchoolPhoto slot="illustration" id="honterusfest-1912" locale={locale} sizes="(min-width: 48rem) 21rem, calc(100vw - 3rem)" />
+  </PageHead>
 
   <div class="wrap annales">
     <nav class="eras" aria-label={locale === 'ro' ? 'Epoci' : locale === 'de' ? 'Epochen' : 'Eras'}>
@@ -122,9 +125,11 @@ const noteOf = new Map(events.filter((e) => e.sourceUrl).map((e) => [e.id, ++not
 </Base>
 
 <script>
+  import { reducedMotion } from '~/lib/motion';
+
   // The ink line grows with reading progress (transform only; off under reduced motion via CSS).
   const lists = [...document.querySelectorAll<HTMLElement>('.tl .events')];
-  if (lists.length && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  if (lists.length && !reducedMotion()) {
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -158,7 +163,7 @@ const noteOf = new Map(events.filter((e) => e.sourceUrl).map((e) => [e.id, ++not
   }
   .eras ol {
     margin: 0;
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
   }
   @media (max-width: 63.99rem) {
     .eras ol {

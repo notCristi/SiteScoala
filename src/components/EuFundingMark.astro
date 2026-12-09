@@ -1,0 +1,38 @@
+---
+import type { Locale } from '~/i18n/locales';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+// Horizontal, full-colour assets from the European Commission's Inforegio download centre.
+const artwork = {
+  ro: { alt: 'Cofinanțat de Uniunea Europeană', height: 179 },
+  de: { alt: 'Kofinanziert von der Europäischen Union', height: 176 },
+  en: { alt: 'Co-funded by the European Union', height: 178 },
+}[locale];
+---
+
+<img
+  class="eu-funding-mark"
+  src={`/media/heritage/eu-cofunded-${locale}.webp`}
+  alt={artwork.alt}
+  width="800"
+  height={artwork.height}
+  loading="lazy"
+  decoding="async"
+/>
+
+<style>
+  .eu-funding-mark {
+    display: block;
+    width: min(100%, 22rem);
+    height: auto;
+    box-sizing: content-box;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.75rem;
+    margin-block: var(--s-4);
+    background: white;
+  }
+</style>

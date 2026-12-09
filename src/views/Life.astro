@@ -1,11 +1,14 @@
 ---
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
 import Picture from '~/components/Picture.astro';
 import Icon from '~/components/svg/Icon.astro';
 import EmblemCoetus from '~/components/svg/EmblemCoetus.astro';
 import { pick } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
+import { lifeLogo } from '~/lib/programme-logos';
 import { getMediaMap, getPages, listGalleries, listLife } from '~/server/content';
 import type { ViewProps } from './types';
 
@@ -32,7 +35,9 @@ const entries = life.filter((l) => l.kind !== 'coetus');
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]}>
+    <SchoolPhoto slot="illustration" id="honterusfest-1912" locale={locale} sizes="(min-width: 48rem) 21rem, calc(100vw - 3rem)" />
+  </PageHead>
   <div class="wrap">
     {
       coetus && (
@@ -56,6 +61,7 @@ const entries = life.filter((l) => l.kind !== 'coetus');
       {
         entries.map((e, i) => {
           const m = e.coverMediaId ? media.get(e.coverMediaId) : undefined;
+          const logo = lifeLogo(e.slug);
           return (
             <li data-reveal style={`--i:${i % 6}`}>
               <a class="item" href={url('lifeEntry', locale, { slug: e.slug })}>
@@ -67,6 +73,7 @@ const entries = life.filter((l) => l.kind !== 'coetus');
                 <span class="kicker">{KIND[e.kind][locale]}</span>
                 <span class="item__t" lang={pick(e, 'title', locale).lang}>{pick(e, 'title', locale).value}</span>
                 <span class="item__s" lang={pick(e, 'summary', locale).lang}>{pick(e, 'summary', locale).value}</span>
+                {logo && <ProgrammeLogo id={logo} compact decorative />}
               </a>
             </li>
           );
@@ -93,6 +100,7 @@ const entries = life.filter((l) => l.kind !== 'coetus');
     gap: var(--s-6);
     align-items: center;
     padding: var(--s-6);
+    --focus-ring: var(--on-dark);
     background: var(--lapis-deep);
     color: var(--on-dark);
     text-decoration: none;
@@ -141,7 +149,7 @@ const entries = life.filter((l) => l.kind !== 'coetus');
     gap: var(--s-2);
     color: var(--ink);
     text-decoration: none;
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
     padding-top: var(--s-3);
   }
   .item__img {

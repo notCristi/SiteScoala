@@ -65,15 +65,16 @@ const label = ui(locale, 'noticeLabel');
     border-bottom: 1px solid var(--rule);
   }
   .notice--critical {
-    background: var(--rubric);
+    background: var(--rubric-fill);
     color: #fff;
   }
   .notice--critical a {
     color: #fff;
   }
   .notice--warning {
-    background: var(--paper-sunk);
-    box-shadow: inset 6px 0 0 var(--rubric);
+    background: color-mix(in srgb, var(--paper-sunk) 45%, transparent);
+    border: 4px double var(--rubric);
+    border-radius: 6px;
   }
   .notice--info {
     background: var(--lapis-soft);

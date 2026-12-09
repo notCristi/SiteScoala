@@ -2,6 +2,9 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Picture from '~/components/Picture.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
+import EuFundingMark from '~/components/EuFundingMark.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
 import Fleuron from '~/components/svg/Fleuron.astro';
 import DateMark from '~/components/DateMark.astro';
 import Icon from '~/components/svg/Icon.astro';
@@ -9,12 +12,17 @@ import { pick, formatDate } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { ui } from '~/i18n/ui';
 import { caption, creditLine, imageSources } from '~/lib/media';
+import { ANNOUNCEMENT_CATEGORY_LABELS } from '~/lib/announcements';
+import { newsPhotos } from '~/lib/editorial-photos';
+import { articleLogo } from '~/lib/programme-logos';
 import { getMedia, listNews, type Announcement } from '~/server/content';
 import type { ViewProps } from './types';
 
 const { locale, alternates, settings, banners, entity } = Astro.props as ViewProps;
 const a = entity as Announcement;
 const [cover, recent] = await Promise.all([getMedia(a.coverMediaId), listNews({ limit: 5 })]);
+const photo = newsPhotos[a.slug];
+const logo = articleLogo(a.slug);
 const t = pick(a, 'title', locale);
 const s = pick(a, 'summary', locale);
 const body = pick(a, 'bodyHtml', locale);
@@ -34,6 +42,7 @@ const jsonLd = {
   '@type': 'NewsArticle',
   headline: t.value.slice(0, 110),
   description: s.value || undefined,
+  articleSection: ANNOUNCEMENT_CATEGORY_LABELS[a.category][locale],
   image: [abs(cover ? imageSources(cover).src : '/og-default.png')],
   datePublished: iso(a.publishedAt),
   dateModified: iso(a.updatedAt ?? a.publishedAt),
@@ -57,11 +66,15 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <PageHead locale={locale} title={t.value} titleLang={t.lang} lead={s.value} leadLang={s.lang} crumbs={[{ label: newsLabel, route: 'news' }, { label: t.value }]}>
+    <a slot="above-title" class="cat-link" href={url('news', locale, {}, { cat: a.category })}>
+      <span class:list={['tag', a.type === 'urgent' ? 'tag--rubric' : 'tag--lapis']}>{ANNOUNCEMENT_CATEGORY_LABELS[a.category][locale]}</span>
+    </a>
     {a.publishedAt && <p class="byline"><time datetime={new Date(a.publishedAt).toISOString()}>{formatDate(a.publishedAt, locale)}</time></p>}
   </PageHead>
   <div class="wrap book">
     <div class="book__gutter">{a.publishedAt && <div class="gutter-date"><DateMark ms={a.publishedAt} locale={locale} /></div>}</div>
     <article class="book__text">
+      {logo && <div class="article-logo"><ProgrammeLogo id={logo} /></div>}
       {
         cover && (
           <figure class="cover">
@@ -73,6 +86,8 @@ const jsonLd = {
         )
       }
       {body.value && <div class="prose" lang={body.lang} set:html={body.value} />}
+      {a.slug === 'proiect-sprijin-educational-elevi-dezavantajati' && <EuFundingMark locale={locale} />}
+      {photo && cover?.id !== `h-${photo}` && <SchoolPhoto id={photo} locale={locale} class="article-photo" />}
       <div class="end" aria-hidden="true"><Fleuron size={36} /></div>
       {a.sourceUrl && <p class="muted small">{ui(locale, 'source')}: <a href={a.sourceUrl} rel="noopener" target="_blank">{new URL(a.sourceUrl).hostname}</a></p>}
     </article>
@@ -94,6 +109,25 @@ const jsonLd = {
 </Base>
 
 <style>
+  .article-logo {
+    margin-bottom: var(--s-5);
+  }
+  .article-photo {
+    --school-photo-margin: var(--s-5) 0 0;
+  }
+  .cat-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-bottom: var(--s-2);
+    text-decoration: none;
+  }
+  .cat-link:hover .tag--lapis {
+    background: var(--lapis-soft);
+  }
+  .cat-link:hover .tag--rubric {
+    background: var(--rubric-soft);
+  }
   .byline {
     margin-top: var(--s-3);
     color: var(--ink-2);

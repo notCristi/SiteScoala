@@ -1135,7 +1135,8 @@
     "external_url": "https://liceulhonterusbrasov.ro/lic/wp-content/uploads/2025/09/OMEC_732_BURSE1.pdf",
     "file_ext": "pdf",
     "issued_at": null,
-    "description": null
+    "description": null,
+    "for_students": true
   },
   {
     "title": {
@@ -1808,7 +1809,8 @@
     "external_url": "https://liceulhonterusbrasov.ro/lic/wp-content/uploads/2023/09/Ordin-810_2023-privind-acordarea-facilitatilor-de-transport-elevi.pdf",
     "file_ext": "pdf",
     "issued_at": null,
-    "description": null
+    "description": null,
+    "for_students": true
   },
   {
     "title": {
@@ -3539,7 +3541,8 @@
     "external_url": "https://liceulhonterusbrasov.ro/lic/wp-content/uploads/2026/02/REGULAMENT-INTERN-2025_2026.pdf",
     "file_ext": "pdf",
     "issued_at": null,
-    "description": null
+    "description": null,
+    "for_students": true
   },
   {
     "title": {
@@ -3584,7 +3587,8 @@
     "external_url": "https://liceulhonterusbrasov.ro/lic/wp-content/uploads/2024/09/OME-5707-si-5726_2024_MO-Partea-I-nr.-795_Statutul-elevului-ROFUIP_incepand-cu-01.09.2024.pdf",
     "file_ext": "pdf",
     "issued_at": null,
-    "description": null
+    "description": null,
+    "for_students": true
   },
   {
     "title": {

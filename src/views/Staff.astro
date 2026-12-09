@@ -6,6 +6,7 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Picture from '~/components/Picture.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
 import Icon from '~/components/svg/Icon.astro';
 import { pick, LOCALE_META } from '~/i18n/locales';
 import { count, COUNT_FORMS } from '~/i18n/plural';
@@ -46,7 +47,9 @@ const total = people.length;
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: locale === 'ro' ? 'Școala' : locale === 'de' ? 'Schule' : 'Our school', route: 'school' }, { label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: locale === 'ro' ? 'Școala' : locale === 'de' ? 'Schule' : 'Our school', route: 'school' }, { label: title }]}>
+    <img slot="illustration" class="staff-seal" src="/brand/honterus-seal.svg" width="112" height="112" alt="" />
+  </PageHead>
 
   <div class="wrap staff" data-staff>
     <div class="staff__tools">
@@ -79,6 +82,7 @@ const total = people.length;
       groups.map((g) => (
         <section class="cat" id={g.cat} aria-labelledby={`h-${g.cat}`} data-group>
           <h2 id={`h-${g.cat}`}>{CAT_LABEL[g.cat][locale]}</h2>
+          {g.cat === 'zfa' && <div class="staff-programme"><ProgrammeLogo id="zfa" compact decorative /></div>}
           {g.sections.map((s) => (
             <div class="dept" data-group>
               {s.title && <h3 class="dept__title">{s.title}</h3>}
@@ -142,6 +146,14 @@ const total = people.length;
 </script>
 
 <style>
+  .staff-programme {
+    margin-bottom: var(--s-4);
+  }
+  .staff-seal {
+    width: clamp(4rem, 11vw, 7rem);
+    height: auto;
+    justify-self: center;
+  }
   .staff {
     padding-bottom: var(--s-8);
   }
@@ -208,7 +220,7 @@ const total = people.length;
   }
   .cat > h2 {
     padding-bottom: var(--s-3);
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule-ink);
   }
   .dept {
     margin-top: var(--s-5);

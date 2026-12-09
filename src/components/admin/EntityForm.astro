@@ -52,6 +52,7 @@ const disabledFor = (f: FieldDef, l?: Locale) => (translatorMode ? !(f.localized
 const tabFields = def.fields.filter((f) => f.localized && f.place === 'content');
 const topFields = def.fields.filter((f) => !f.localized && f.place === 'content' && !['faq', 'pagedata'].includes(f.type));
 const sideFields = def.fields.filter((f) => f.place === 'side');
+const featuredFields = def.fields.filter((f) => f.place === 'featured');
 const bannerFields = def.fields.filter((f) => f.place === 'banner');
 const eventFields = def.fields.filter((f) => f.place === 'event');
 const advFields = def.fields.filter((f) => f.place === 'advanced');
@@ -259,6 +260,17 @@ try {
             </fieldset>
           )}
         </>
+      )
+    }
+
+    {
+      featuredFields.length > 0 && (
+        <fieldset class="card" data-featured>
+          <legend>{t('featuredSection')}</legend>
+          {featuredFields.map((f) => (
+            <Field f={f} name={f.name} value={valueOf(f)} error={errOf(f)} t={t} data={data} disabled={disabledFor(f)} />
+          ))}
+        </fieldset>
       )
     }
 

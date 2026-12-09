@@ -1,0 +1,45 @@
+---
+import { programmeLogos, type ProgrammeLogoId } from '~/lib/programme-logos';
+
+interface Props {
+  id: ProgrammeLogoId;
+  compact?: boolean;
+  decorative?: boolean;
+}
+
+const { id, compact = false, decorative = false } = Astro.props;
+const { label, width, height } = programmeLogos[id];
+---
+
+<span class:list={['programme-logo', compact && 'programme-logo--compact', id === 'troisdorf' && 'programme-logo--dark']} data-programme-logo={id}>
+  <img src={`/media/programmes/${id}.webp`} alt={decorative ? '' : label} width={width} height={height} loading="lazy" decoding="async" />
+</span>
+
+<style>
+  .programme-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--rule);
+    background: white;
+  }
+  .programme-logo--dark {
+    background: var(--lapis-deep);
+  }
+  .programme-logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 14rem);
+    max-height: 5rem;
+    object-fit: contain;
+  }
+  .programme-logo--compact img {
+    max-width: min(100%, 10rem);
+    max-height: 3rem;
+  }
+</style>

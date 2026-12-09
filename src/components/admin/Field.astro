@@ -144,9 +144,10 @@ const langAttr = lang ?? undefined;
           </div>
         </div>
       ) : f.type === 'select' ? (
-        <select name={name} id={id} required={required} aria-describedby={describedBy} disabled={disabled}>
+        <select name={name} id={id} required={required} aria-invalid={invalid} aria-describedby={describedBy} disabled={disabled}>
+          {f.required && f.defaultValue === undefined && <option value="" selected={!str}>— {t('choose')} —</option>}
           {f.options?.map((o) => (
-            <option value={o} selected={o === (str || f.defaultValue)}>{optionLabel(f, o, t)}</option>
+            <option value={o} selected={o === (str || (f.defaultValue ?? ''))}>{optionLabel(f, o, t)}</option>
           ))}
         </select>
       ) : f.type === 'date' || f.type === 'datetime' ? (

@@ -2,6 +2,9 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Picture from '~/components/Picture.astro';
+import EuFundingMark from '~/components/EuFundingMark.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
+import { projectLogo } from '~/lib/programme-logos';
 import { pick } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { getMediaMap, getPage, listProjects } from '~/server/content';
@@ -21,13 +24,16 @@ const kindLabel = (k: keyof typeof KIND) => {
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: ({ ro: 'Educație', de: 'Bildung', en: 'Education' } as const)[locale], route: 'education' }, { label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: ({ ro: 'Educație', de: 'Bildung', en: 'Education' } as const)[locale], route: 'education' }, { label: title }]}>
+    <div slot="illustration"><ProgrammeLogo id="erasmus" decorative /></div>
+  </PageHead>
   <div class="wrap">
     {body?.value && <div class="prose intro" lang={body.lang} set:html={body.value} />}
     <ol role="list" class="list">
       {
         projects.map((p, i) => {
           const m = p.coverMediaId ? media.get(p.coverMediaId) : undefined;
+          const logo = projectLogo(p);
           return (
             <li data-reveal style={`--i:${i % 6}`}>
               <a class="proj" href={url('project', locale, { slug: p.slug })}>
@@ -38,6 +44,8 @@ const kindLabel = (k: keyof typeof KIND) => {
                 <span class="proj__main">
                   <span class="proj__t" lang={pick(p, 'title', locale).lang}>{pick(p, 'title', locale).value}</span>
                   <span class="proj__s" lang={pick(p, 'summary', locale).lang}>{pick(p, 'summary', locale).value}</span>
+                  {logo && <ProgrammeLogo id={logo} compact decorative />}
+                  {p.slug === 'sprijin-educational-pids' && <EuFundingMark locale={locale} />}
                 </span>
                 {m && (
                   <span class="plate proj__img">
@@ -59,7 +67,7 @@ const kindLabel = (k: keyof typeof KIND) => {
   }
   .list {
     margin: 0;
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
   }
   .proj {
     display: grid;

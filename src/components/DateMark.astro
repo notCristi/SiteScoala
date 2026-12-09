@@ -5,12 +5,13 @@ interface Props {
   ms: number;
   locale: Locale;
   withYear?: boolean;
+  inline?: boolean;
 }
-const { ms, locale, withYear = true } = Astro.props;
+const { ms, locale, withYear = true, inline = false } = Astro.props;
 const p = dateParts(ms, locale);
 ---
 
-<time class="datemark" datetime={p.iso.slice(0, 10)}>
+<time class:list={['datemark', inline && 'datemark--inline']} datetime={p.iso.slice(0, 10)}>
   <span class="datemark__d">{p.day}</span>
   <span class="datemark__m">{p.month}{withYear && <> {p.year}</>}</span>
 </time>
@@ -34,5 +35,30 @@ const p = dateParts(ms, locale);
     text-transform: uppercase;
     margin-top: 0.3rem;
     color: var(--ink-2);
+  }
+  .datemark--inline {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+  .datemark--inline .datemark__d {
+    font-size: 1.65rem;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .datemark--inline .datemark__m {
+    margin-top: 0;
+  }
+  @media (max-width: 36rem) {
+    .datemark--inline {
+      gap: 0.25rem;
+    }
+    .datemark--inline .datemark__d {
+      font-size: 1.35rem;
+    }
+    .datemark--inline .datemark__m {
+      font-size: 0.6875rem;
+      letter-spacing: 0.06em;
+    }
   }
 </style>

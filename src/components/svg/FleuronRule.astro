@@ -1,0 +1,58 @@
+---
+/**
+ * <FleuronRule>: a quiet divider: the printer's ivy leaf (<Fleuron>, the same mark that closes the articles)
+ * in the middle, and a hairline running out to a small lozenge on each side. One ink (currentColor). The
+ * hairlines are CSS, so they shorten on narrow screens while the leaf keeps its size.
+ * Decorative: hidden from assistive technology.
+ */
+import Fleuron from './Fleuron.astro';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={['fleuron-rule', className]} aria-hidden="true">
+  <span class="fleuron-rule__line"></span>
+  <Fleuron size={32} />
+  <span class="fleuron-rule__line"></span>
+</div>
+
+<style>
+  .fleuron-rule {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-3);
+    color: var(--ink);
+  }
+  .fleuron-rule :global(.fleuron) {
+    flex: none;
+    vertical-align: 0;
+  }
+  .fleuron-rule__line {
+    position: relative;
+    flex: 0 1 10rem;
+    height: 1px;
+    background: currentColor;
+  }
+  /* a small lozenge closes each hairline at its outer end */
+  .fleuron-rule__line::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border: 1px solid currentColor;
+    background: var(--paper);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .fleuron-rule__line:first-child::before {
+    left: 0;
+  }
+  .fleuron-rule__line:last-child::before {
+    left: 100%;
+  }
+</style>

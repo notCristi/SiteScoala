@@ -35,14 +35,38 @@ const { locale, kicker, title, lead, leadLang, titleLang, crumbs = [] } = Astro.
       </nav>
     )
   }
-  {kicker && <p class="kicker">{kicker}</p>}
-  <h1 lang={titleLang}>{title}</h1>
-  {lead && <p class="lead lead--pilcrow" lang={leadLang}>{lead}</p>}
-  <slot />
+  <div class:list={['page-intro', Astro.slots.has('illustration') && 'page-intro--illustrated']}>
+    <div class="page-intro__text">
+      <slot name="above-title" />
+      {kicker && <p class="kicker">{kicker}</p>}
+      <h1 lang={titleLang}>{title}</h1>
+      {lead && <p class="lead lead--pilcrow" lang={leadLang}>{lead}</p>}
+      <slot />
+    </div>
+    <slot name="illustration" />
+  </div>
   <div class="double-rule page-head__rule" aria-hidden="true"></div>
 </header>
 
 <style>
+  .page-intro__text {
+    display: contents;
+  }
+  .page-intro--illustrated {
+    display: grid;
+    gap: var(--s-4);
+    align-items: center;
+  }
+  .page-intro--illustrated .page-intro__text {
+    display: block;
+    min-width: 0;
+  }
+  @media (min-width: 48rem) {
+    .page-intro--illustrated {
+      grid-template-columns: minmax(0, 1fr) minmax(13rem, 27%);
+      gap: var(--s-7);
+    }
+  }
   .kicker {
     margin-bottom: var(--s-3);
   }

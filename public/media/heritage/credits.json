@@ -646,5 +646,59 @@
       "de": "Das Burzenland auf der Honterus-Karte von 1532",
       "en": "The Burzenland on Honterus’s 1532 map"
     }
+  },
+  {
+    "id": "honterusfest-1912",
+    "file": "Honterusfest 1912.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Honterusfest_1912.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honterusfest_1912.jpg",
+    "author": "Unknown author",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "Honterusfest 1912",
+    "width": 480,
+    "height": 287,
+    "variants": [
+      {
+        "w": 480,
+        "key": "/media/heritage/honterusfest-1912-480.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Honterusfest lângă Brașov, pe o carte poștală publicată în 1912",
+      "de": "Honterusfest bei Kronstadt auf einer 1912 veröffentlichten Postkarte",
+      "en": "Honterusfest near Brașov on a postcard published in 1912"
+    }
+  },
+  {
+    "id": "scoala-c",
+    "file": "Johannes Honterus School Brasov Building C part 1.JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Johannes_Honterus_School_Brasov_Building_C_part_1.JPG",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Johannes_Honterus_School_Brasov_Building_C_part_1.JPG",
+    "author": "ThE cRaCkEr",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "title": "Johannes Honterus School Brasov Building C part 1",
+    "width": 1200,
+    "height": 900,
+    "variants": [
+      {
+        "w": 480,
+        "key": "/media/heritage/scoala-c-480.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/scoala-c-800.webp"
+      },
+      {
+        "w": 1200,
+        "key": "/media/heritage/scoala-c-1200.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Corpul C al colegiului, clădirea în care se află biblioteca",
+      "de": "Gebäude C des Kollegs, in dem die Schulbibliothek untergebracht ist",
+      "en": "Building C of the college, which houses the school library"
+    }
   }
 ]

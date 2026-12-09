@@ -1,0 +1,24 @@
+---
+import SchoolPhoto from './SchoolPhoto.astro';
+import type { Locale } from '~/i18n/locales';
+
+interface Props {
+  ids: readonly string[];
+  locale: Locale;
+}
+
+const { ids, locale } = Astro.props;
+---
+
+<div class="photo-strip">
+  {ids.map((id) => <SchoolPhoto id={id} locale={locale} sizes="(min-width: 62rem) 33vw, (min-width: 40rem) 45vw, calc(100vw - 3rem)" />)}
+</div>
+
+<style>
+  .photo-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--s-5);
+    align-items: start;
+  }
+</style>

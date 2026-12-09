@@ -1,0 +1,33 @@
+---
+/**
+ * <AccessibilityMark>: the international accessibility symbol (a figure with open arms in a circle), in its
+ * usual colours: navy disc, light-blue inner ring, white field, navy figure. Drawn here as SVG so it stays
+ * sharp at any size and needs no request; decorative by default (label the button that holds it).
+ */
+interface Props {
+  class?: string;
+  /** px number or CSS length */
+  size?: number | string;
+}
+const { class: className, size = 28 } = Astro.props;
+const dim = typeof size === 'number' ? `${size}px` : size;
+---
+
+<svg class:list={['a11y-mark', className]} viewBox="0 0 100 100" width={dim} height={dim} aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="49" fill="#13235B" />
+  <circle cx="50" cy="50" r="42" fill="#FFFFFF" />
+  <circle cx="50" cy="50" r="37.5" fill="none" stroke="#8DB0E8" stroke-width="3.5" />
+  <circle cx="50" cy="24.5" r="7.5" fill="#13235B" />
+  <g fill="none" stroke="#13235B" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 34.5L50 41.5L76 34.5" stroke-width="8.5" />
+    <path d="M50 40V60" stroke-width="13" />
+    <path d="M46 58L38 79M54 58L62 79" stroke-width="9.5" />
+  </g>
+</svg>
+
+<style>
+  .a11y-mark {
+    display: block;
+    flex: none;
+  }
+</style>

@@ -47,6 +47,7 @@ Partea în limba română este prima; die deutsche Fassung folgt ab [Teil 2](#te
 3. *Eveniment*: completați **începe** / **se termină** — apare pe prima pagină la „Urmează”.
 4. **Fixat sus în lista de noutăți**: anunțul rămâne primul în listă.
 5. **Afișează ca banner pe tot site-ul** (pentru urgențe: suspendarea cursurilor, schimbări de program la examene): bifați, alegeți nivelul (*informare* / *atenționare* / *urgent*), scrieți textul scurt al bannerului în cele trei limbi și **data până la care** este afișat. După această dată bannerul dispare singur.
+6. **Important · „De actualitate”**: bifați **Pune în „De actualitate” pe prima pagină** pentru evenimentul de care se vorbește acum (Erasmus+, o olimpiadă, admiterea). Anunțul apare mare, cu imaginea de copertă, sub „Acces rapid” (pe telefon, înaintea noutăților). Rămâne **7 zile**, dacă nu alegeți altă dată la **Important până la**, apoi dispare singur. Dacă sunt mai multe marcate, apare cel mai nou. Fără imagine de copertă, în locul ei apare blazonul școlii.
 
 ## 5. Documente (`Documente`)
 1. **Încarcă document** → alegeți fișierul (PDF, DOC/DOCX, XLS/XLSX, ODT, JPG, PNG; maxim 25 MB). Titlul se completează din numele fișierului — corectați-l.
@@ -54,6 +55,7 @@ Partea în limba română este prima; die deutsche Fassung folgt ab [Teil 2](#te
 3. **Înlocuiește fișierul** păstrează documentul în aceleași liste și ghiduri, cu fișierul nou.
 4. Același fișier nu poate fi încărcat de două ori (mesajul „Acest fișier există deja”).
 5. **Nu încărcați documente cu date personale** ale elevilor sau candidaților (tabele nominale, CV-uri, adrese, CNP). Rezultatele se publică doar anonimizat (cod/număr de dosar), conform GDPR.
+6. **Important pentru elevi**: bifați această casetă pentru documentele de care elevii au nevoie des (regulamentul intern, cererea de motivare a absențelor, calendarul anului școlar). Ele apar împreună la **Documente importante**, pe prima pagină, în coloana „Elevi”.
 
 ## 6. Ghiduri pas cu pas (`Ghiduri` și `Pași`)
 Ghidurile (clasa pregătitoare, clasa a V-a, clasa a IX-a, transferuri, Evaluarea Națională, bacalaureat, DSD, olimpiade) se actualizează în fiecare an:
@@ -144,6 +146,7 @@ Mesajele trimise prin formularul de contact (cu verificare anti-spam). Marcați-
 3. *Termin*: **Beginn** / **Ende** ausfüllen — der Termin erscheint auf der Startseite unter „Termine“.
 4. **Oben in der Liste fixieren**: die Meldung bleibt an erster Stelle.
 5. **Als Banner auf der ganzen Website zeigen** (für Eilmeldungen, etwa Unterrichtsausfall oder geänderte Prüfungszeiten): ankreuzen, Stufe wählen (*Information* / *Hinweis* / *dringend*), kurzen Text in drei Sprachen und **Anzeige bis** eintragen. Danach verschwindet das Band von selbst.
+6. **Wichtig · „Im Blickpunkt“**: **Auf der Startseite unter „Im Blickpunkt“ zeigen** ankreuzen, für das Ereignis, über das gerade gesprochen wird (Erasmus+, eine Olympiade, die Aufnahme). Die Meldung erscheint groß mit dem Titelbild unter „Schnellzugriff“ (auf dem Handy vor den Neuigkeiten). Sie bleibt **7 Tage**, sofern unter **Wichtig bis** kein anderes Datum steht, und verschwindet dann von selbst. Sind mehrere markiert, erscheint die neueste. Ohne Titelbild erscheint an seiner Stelle das Schulwappen.
 
 ## 5. Dokumente (`Documente`)
 1. **Dokument hochladen** → Datei wählen (PDF, DOC/DOCX, XLS/XLSX, ODT, JPG, PNG; höchstens 25 MB). Der Titel wird aus dem Dateinamen vorgeschlagen — bitte korrigieren.
@@ -151,6 +154,7 @@ Mesajele trimise prin formularul de contact (cu verificare anti-spam). Marcați-
 3. **Datei ersetzen** behält das Dokument in allen Listen und Wegweisern.
 4. Dieselbe Datei kann nicht zweimal hochgeladen werden.
 5. **Keine Dokumente mit personenbezogenen Daten** von Schülerinnen und Schülern oder Bewerbern hochladen (Namenslisten, Lebensläufe, Adressen, CNP). Ergebnisse nur pseudonymisiert (Kennnummer) veröffentlichen — DSGVO.
+6. **Wichtig für Schülerinnen und Schüler**: dieses Kästchen bei Dokumenten ankreuzen, die Schüler oft brauchen (Hausordnung, Entschuldigungsformular, Struktur des Schuljahres). Sie erscheinen gesammelt unter **Wichtige Dokumente** auf der Startseite, Spalte „Schülerinnen und Schüler“.
 
 ## 6. Wegweiser Schritt für Schritt (`Ghiduri`, `Pași`)
 Die Wegweiser (Vorbereitungsklasse, 5. Klasse, 9. Klasse, Schulwechsel, Nationale Evaluierung, Bakkalaureat, DSD, Olympiaden) werden jedes Jahr aktualisiert:

@@ -3,40 +3,44 @@
  * Home — a title page, not a landing page.
  * 1. Title page: school name set like a 1540s title leaf over an eye-level panorama of the Honterus courtyard,
  *    drawn live as a paper-and-ink maquette (school B and C, Black Church, statue) — <HonterusHero3D>, no CMS setting.
- * 2. Audience index (Hick): four bounded registers of ≤ 5 links each.
- * 3. News and upcoming events (rubric date gutter).
+ * 2. Audience index (Hick): four bounded registers of ≤ 5 links each, opened by the ivy-leaf divider
+ *    (<FleuronRule>) that sets it off from the title page.
+ * 3. News and upcoming events (rubric date gutter), plus "De actualitate": the one announcement the school
+ *    marked important (admin → Anunțuri → Important), for 7 days by default. Desktop: top of the side column;
+ *    phones and tablets: before the news. Nothing marked → the block is not drawn.
  * 4. Cycle triptych (primar · gimnaziu · liceu).
  * 5. Heritage moment (Peak-End): three highlighted years from the Annales, the woodcut portrait, the press.
- * 6. Optional video facade (page data_json.video) — nothing loads from YouTube until clicked.
+ * 6. School in pictures: interactive 5-card fanned carousel with category tabs and placeholder artwork.
  */
 import Base from '~/layouts/Base.astro';
 import Picture from '~/components/Picture.astro';
 import DateMark from '~/components/DateMark.astro';
 import CycleTriptych from '~/components/CycleTriptych.astro';
-import YouTube from '~/components/YouTube.astro';
+import SchoolCarousel from '~/components/SchoolCarousel.astro';
 import HonterusHero3D from '~/components/HonterusHero3D.astro';
+import FleuronRule from '~/components/svg/FleuronRule.astro';
 import Icon from '~/components/svg/Icon.astro';
 import { formatDate, pick, type Locale } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { ui } from '~/i18n/ui';
 import { AUDIENCES } from '~/i18n/nav';
-import { caption, creditLine, imageSources } from '~/lib/media';
-import { getMediaMap, getPages, listNews, listTimeline } from '~/server/content';
+import { caption, creditLine } from '~/lib/media';
+import { ANNOUNCEMENT_CATEGORY_LABELS } from '~/lib/announcements';
+import { getFeatured, getMediaMap, getPages, listNews, listTimeline } from '~/server/content';
 import type { ViewProps } from './types';
 
-type L3 = { ro: string; de?: string; en?: string };
 interface HomeData {
   heritageMediaId?: string;
-  video?: { id: string; title: L3; posterMediaId?: string };
 }
 
 const { locale, match, alternates, settings, banners } = Astro.props as ViewProps;
 const now = Date.now();
-const [pages, news, events, timeline] = await Promise.all([
+const [pages, news, events, timeline, featured] = await Promise.all([
   getPages(['home', 'primar', 'gimnaziu', 'liceu']),
-  listNews({ limit: 5 }),
+  listNews({ limit: 20 }),
   listNews({ limit: 12, type: 'event' }),
   listTimeline(),
+  getFeatured(now),
 ]);
 const home = pages.get('home');
 let data: HomeData = {};
@@ -45,16 +49,19 @@ try {
 } catch {
   data = {};
 }
-// The film's poster: a still of the courtyard rather than YouTube's automatic mid-sentence frame.
-const posterId = data.video?.id ? (data.video.posterMediaId ?? 'h-scoala-a') : undefined;
-const media = await getMediaMap([data.heritageMediaId, posterId]);
-const posterImg = posterId ? media.get(posterId) : undefined;
+const media = await getMediaMap([data.heritageMediaId, featured?.coverMediaId]);
 const heritageImg = data.heritageMediaId ? media.get(data.heritageMediaId) : undefined;
+const featuredImg = featured?.coverMediaId ? media.get(featured.coverMediaId) : undefined;
+const featTitle = featured ? pick(featured, 'title', locale) : undefined;
+const featSummary = featured ? pick(featured, 'summary', locale) : undefined;
 
 const L = (k: string) => ui(locale, k);
-const tr = (o: L3 | undefined) => (o ? (o[locale] ?? o.ro) : '');
 const lead = home ? pick(home, 'lead', locale) : undefined;
-const latest = news.rows.filter((n) => n.type !== 'event').slice(0, 4);
+// Four entries always; up to NEWS_MAX on desktop, where src/scripts/news-fill.ts reveals as many extra
+// entries as fit beside the side column (tall with "De actualitate" or "Urmează", short without them).
+const NEWS_BASE = 4;
+const NEWS_MAX = 12;
+const latest = news.rows.filter((n) => n.type !== 'event' && n.id !== featured?.id).slice(0, NEWS_MAX);
 const upcoming = events.rows
   .filter((e) => (e.eventEnd ?? e.eventStart ?? 0) >= now - 86_400_000)
   .sort((a, b) => (a.eventStart ?? 0) - (b.eventStart ?? 0))
@@ -64,15 +71,15 @@ const highlights = timeline.filter((e) => e.highlight).slice(0, 3);
 const T = {
   title: { ro: 'Colegiul Național „Johannes Honterus” Brașov', de: 'Honterus-Nationalkolleg Kronstadt', en: '“Johannes Honterus” National College, Brașov' },
   sub: {
-    ro: 'Școală cu predare în limbile germană și română, de la clasa pregătitoare la bacalaureat.',
-    de: 'Deutschsprachige und rumänischsprachige Schule von der Vorbereitungsklasse bis zum Bakkalaureat.',
-    en: 'A German- and Romanian-language school, from the preparatory year to the baccalaureate.',
+    ro: 'Predare în limba germană, de la clasa pregătitoare până la bacalaureat. Din 1388.',
+    de: 'Unterricht in deutscher Sprache, von der Vorbereitungsklasse bis zum Bakkalaureat. Seit 1388.',
+    en: 'Teaching in German, from the preparatory class to the baccalaureate. Since 1388.',
   },
   admissions: { ro: 'Admitere și înscrieri', de: 'Aufnahme und Anmeldung', en: 'Admissions' },
   about: { ro: 'Despre școală', de: 'Über die Schule', en: 'About the school' },
   news: { ro: 'Noutăți', de: 'Aktuelles', en: 'News' },
   events: { ro: 'Urmează', de: 'Termine', en: 'Coming up' },
-  cycles: { ro: 'Trei cicluri, o singură școală', de: 'Drei Schulstufen, eine Schule', en: 'Three stages, one school' },
+  cycles: { ro: 'Oferta educațională', de: 'Bildungsangebot', en: 'What we offer' },
   heritage: { ro: 'Din anii școlii', de: 'Aus der Schulgeschichte', en: 'From the school’s annals' },
   heritageLead: {
     ro: 'Johannes Honterus a reorganizat școala din Curtea Bisericii Negre după modelul umanist și a deschis alături una dintre primele tipografii din Transilvania.',
@@ -80,8 +87,10 @@ const T = {
     en: 'Johannes Honterus reorganised the school beside the Black Church on the humanist model and set up one of the first printing presses in Transylvania next to it.',
   },
   history: { ro: 'Istoria completă', de: 'Die ganze Geschichte', en: 'The full history' },
-  video: { ro: 'Școala în imagini', de: 'Die Schule im Bild', en: 'The school on film' },
+  video: { ro: 'Școala în imagini', de: 'Die Schule im Bild', en: 'The school in pictures' },
   quick: { ro: 'Acces rapid', de: 'Schnellzugriff', en: 'Quick access' },
+  featured: { ro: 'De actualitate', de: 'Im Blickpunkt', en: 'In focus' },
+  featuredMore: { ro: 'Citește anunțul', de: 'Zur Mitteilung', en: 'Read the notice' },
 } as const;
 
 const linkFor = (ln: (typeof AUDIENCES)[number]['links'][number]) => ({ href: url(ln.route, locale, ln.params, ln.query), ext: false });
@@ -134,6 +143,7 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
 
   <!-- 2 · Audience index -->
   <section class="wrap audiences" aria-labelledby="aud-h">
+    <FleuronRule class="audiences__rule" />
     <h2 id="aud-h" class="sec-h">{L('audiencesTitle')}</h2>
     <div class="audiences__grid">
       {
@@ -161,20 +171,55 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
   </section>
 
   <!-- 3 · News + events -->
-  <section class="wrap bulletin" aria-labelledby="news-h">
+  <section class:list={['wrap bulletin', featured && 'bulletin--feature']} aria-labelledby="news-h">
+    {
+      featured && featTitle && (
+        <section class="feature" aria-labelledby="feat-h">
+          <div class="side-head">
+            <h2 id="feat-h" class="sec-h">{T.featured[locale]}</h2>
+          </div>
+          <article class="feature__card" data-news-side-end>
+            <div class="feature__media">
+              {featuredImg ? (
+                <Picture media={featuredImg} locale={locale} ratio="4 / 3" class="feature__img" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 22rem, calc(100vw - 3rem)" />
+              ) : (
+                <span class="feature__ph" aria-hidden="true">
+                  <img src="/brand/honterus-crest-placeholder.svg" alt="" width="227" height="285" loading="lazy" decoding="async" />
+                </span>
+              )}
+              <span class="feature__tag">{ANNOUNCEMENT_CATEGORY_LABELS[featured.category][locale]}</span>
+            </div>
+            <div class="feature__body">
+              {featured.publishedAt && <DateMark ms={featured.publishedAt} locale={locale} inline />}
+              <h3 lang={featTitle.lang}>
+                <a href={url('article', locale, { slug: featured.slug })}>{featTitle.value}</a>
+              </h3>
+              {featSummary?.value && <p lang={featSummary.lang}>{featSummary.value}</p>}
+              <span class="feature__more" aria-hidden="true">
+                {T.featuredMore[locale]}
+                <Icon name="arrow-right" />
+              </span>
+            </div>
+          </article>
+        </section>
+      )
+    }
     <div class="bulletin__news">
       <div class="sec-head">
         <h2 id="news-h" class="sec-h">{T.news[locale]}</h2>
         <a class="link-arrow" href={url('news', locale)}>{L('allNews')}<Icon name="arrow-right" /></a>
       </div>
-      <ol role="list" class="entries">
+      <ol role="list" class="entries" data-news-fill>
         {
           latest.map((n, i) => {
             const t = pick(n, 'title', locale);
             const s = pick(n, 'summary', locale);
             return (
-              <li class:list={['entry', i === 0 && 'entry--lead']} data-reveal style={`--i:${i}`}>
-                <div class="entry__date">{n.publishedAt && <DateMark ms={n.publishedAt} locale={locale} />}</div>
+              <li class:list={['entry', i === 0 && 'entry--lead', i >= NEWS_BASE && 'entry--extra']} data-reveal style={`--i:${i}`}>
+                <div class="entry__date">
+                  {n.publishedAt && <DateMark ms={n.publishedAt} locale={locale} inline />}
+                  <span class:list={['tag', n.type === 'urgent' ? 'tag--rubric' : 'tag--lapis']}>{ANNOUNCEMENT_CATEGORY_LABELS[n.category][locale]}</span>
+                </div>
                 <div class="entry__body">
                   <h3 lang={t.lang}>
                     <a href={url('article', locale, { slug: n.slug })}>{t.value}</a>
@@ -188,7 +233,14 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
       </ol>
     </div>
     <section class="bulletin__events" aria-labelledby={upcoming.length ? 'ev-h' : 'quick-h'}>
-      {upcoming.length > 0 && <h2 id="ev-h" class="sec-h sec-h--small">{T.events[locale]}</h2>}
+      <div class="side-head">
+        {upcoming.length > 0 ? (
+          <h2 id="ev-h" class="sec-h">{T.events[locale]}</h2>
+        ) : (
+          <h2 id="quick-h" class="sec-h">{T.quick[locale]}</h2>
+        )}
+      </div>
+      <div class="side-body">
       {
         upcoming.length > 0 && (
           <ul role="list" class="events">
@@ -206,12 +258,8 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
           </ul>
         )
       }
-      <div class:list={['quick', !upcoming.length && 'quick--first']}>
-        {upcoming.length > 0 ? (
-          <h3 id="quick-h" class="quick__h">{T.quick[locale]}</h3>
-        ) : (
-          <h2 id="quick-h" class="quick__h">{T.quick[locale]}</h2>
-        )}
+      <div class:list={['quick', !upcoming.length && 'quick--first']} data-news-side-end>
+        {upcoming.length > 0 && <h3 id="quick-h" class="quick__h">{T.quick[locale]}</h3>}
         <a class="btn btn--block" href={url('documents', locale)}>
           <Icon name="file-doc" />{locale === 'ro' ? 'Documente oficiale' : locale === 'de' ? 'Offizielle Dokumente' : 'Official documents'}
         </a>
@@ -221,6 +269,7 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
         <a class="btn btn--ghost btn--block" href={url('contact', locale)}>
           <Icon name="phone" />{locale === 'ro' ? 'Contact secretariat' : locale === 'de' ? 'Sekretariat und Kontakt' : 'Contact the office'}
         </a>
+      </div>
       </div>
     </section>
   </section>
@@ -273,18 +322,16 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     </div>
   </section>
 
-  <!-- 6 · Video (only when the school has chosen one) -->
-  {
-    data.video?.id && (
-      <section class="wrap video" aria-labelledby="vid-h">
-        <h2 id="vid-h" class="sec-h">{T.video[locale]}</h2>
-        <div class="video__frame">
-          <YouTube id={data.video.id} title={tr(data.video.title)} locale={locale} poster={posterImg ? imageSources(posterImg) : undefined} />
-        </div>
-      </section>
-    )
-  }
+  <!-- 6 · School in pictures -->
+  <section class="showcase" aria-labelledby="vid-h">
+    <SchoolCarousel locale={locale} headingId="vid-h" title={T.video[locale]} />
+  </section>
 </Base>
+
+<script>
+  import { mountNewsFill } from '~/scripts/news-fill';
+  mountNewsFill();
+</script>
 
 <style>
   /* ───── 1 · title page ───── */
@@ -292,8 +339,11 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
      Desktop: the panorama is the section's ground; solid paper on the left fades into it behind the text. */
   .title-page {
     position: relative;
+    /* clip (not hidden): no scroll container, so the 100:38 frame below can still grow when a reader enlarges or
+       spaces out the text (WCAG 1.4.4 / 1.4.12) instead of cutting it off; older browsers keep `hidden` */
     overflow: hidden;
-    border-bottom: 1px solid var(--ink);
+    overflow: clip;
+    border-bottom: 1px solid var(--rule-ink);
     padding-top: var(--s-6);
   }
   .title-page__grid {
@@ -310,28 +360,6 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     --h3d-fr: 3%;
     --h3d-ft: 16%;
     --h3d-fb: 3%;
-  }
-  @media (min-width: 64rem) {
-    .title-page {
-      display: flex;
-      align-items: center;
-      min-height: clamp(30rem, 38vw, 46rem);
-      padding-block: var(--s-7);
-    }
-    .title-page__text {
-      max-width: min(38rem, 50%);
-    }
-    .title-page :global(.title-page__scene) {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      aspect-ratio: auto;
-      --h3d-fs: 9%;
-      --h3d-fl: 46%;
-      --h3d-fr: 0%;
-      --h3d-ft: 0%;
-      --h3d-fb: 1%;
-    }
   }
   .title-page__h {
     display: flex;
@@ -365,8 +393,10 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     font-style: italic;
     color: var(--rubric);
   }
+  /* a short measure set in three even lines, ending about where the first button ends */
   .title-page__lead {
-    max-width: 34rem;
+    max-width: 27ch;
+    text-wrap: balance;
     font-family: var(--font-serif);
     font-size: var(--t-lead);
     line-height: 1.45;
@@ -377,6 +407,65 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     flex-wrap: wrap;
     gap: var(--s-2);
     margin-top: var(--s-5);
+  }
+  @media (min-width: 64rem) {
+    /* Desktop: lock the entire panorama + title-leaf plate to the 1920×1080 (100:38) reference frame
+       so 720p, 1080p, 1440p and 4K 16:9 screens show the exact same 3D framing, fade and text position. */
+    .title-page {
+      container-type: inline-size;
+      display: flex;
+      align-items: center;
+      aspect-ratio: 100 / 38;
+      min-height: auto;
+      padding-block: 1.5cqw;
+    }
+    .title-page__grid {
+      width: 64.5833cqw;
+    }
+    .title-page__text {
+      max-width: 31.6667cqw;
+    }
+    .title-page .kicker {
+      font-size: max(0.6875rem, 0.6771cqw);
+    }
+    .title-page__h {
+      margin: 0.625cqw 0 0.8333cqw;
+    }
+    .tp-small,
+    .tp-place {
+      font-size: 1.6667cqw;
+    }
+    .tp-big {
+      font-size: 4.375cqw;
+    }
+    .tp-rule {
+      width: 5cqw;
+      height: max(4px, 0.2604cqw);
+    }
+    .title-page__lead {
+      font-size: max(0.875rem, 1.25cqw);
+    }
+    .title-page__actions {
+      gap: 0.4167cqw;
+      margin-top: 1.25cqw;
+    }
+    .title-page__actions .btn {
+      min-height: max(2.75rem, 2.5cqw);
+      padding: max(0.55rem, 0.5833cqw) max(0.9rem, 1.0417cqw);
+      font-size: max(0.875rem, 0.8333cqw);
+    }
+    .title-page :global(.title-page__scene) {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      aspect-ratio: auto;
+      --h3d-fs: 5%;
+      /* the fade from paper into the picture: 5% to 62% (it was 5% to 49%, now 30% longer to the right) */
+      --h3d-fl: 62%;
+      --h3d-fr: 0%;
+      --h3d-ft: 0%;
+      --h3d-fb: 1%;
+    }
   }
   @media (max-width: 40rem) {
     .title-page__actions .btn {
@@ -399,7 +488,7 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     justify-content: space-between;
     align-items: baseline;
     gap: var(--s-3);
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule-ink);
     margin-bottom: var(--s-2);
   }
   .sec-head .sec-h {
@@ -408,31 +497,44 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
 
   /* ───── 2 · audiences ───── */
   .audiences {
-    padding-block: var(--s-7) var(--s-6);
+    padding-block: var(--s-5) var(--s-6);
+  }
+  /* the ivy-leaf divider: a short pause between the courtyard and the page */
+  .audiences :global(.audiences__rule) {
+    margin-bottom: var(--s-4);
   }
   .audiences__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
   }
   .aud {
-    padding: var(--s-4) var(--s-4) var(--s-4) 0;
+    padding: var(--s-4);
     border-bottom: 1px solid var(--rule);
+    transition: background-color 180ms ease;
   }
   @media (min-width: 40rem) {
     .aud + .aud {
-      padding-left: var(--s-4);
       border-left: 1px solid var(--rule);
+    }
+  }
+  /* hover or keyboard focus: the whole audience column lights up */
+  .aud:is(:hover, :focus-within) {
+    background: var(--paper-raised);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aud {
+      transition: none;
     }
   }
   .aud__tab {
     font-family: var(--font-sans);
-    font-size: var(--t-label);
-    font-weight: 700;
+    font-size: 1.05rem;
+    font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--rubric);
-    margin-bottom: var(--s-2);
+    margin-bottom: var(--s-3);
   }
   .aud ul {
     margin: 0;
@@ -488,10 +590,47 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
   }
   .entry {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: 7.25rem minmax(0, 1fr);
     gap: var(--s-4);
     padding: var(--s-4) 0;
     border-bottom: 1px solid var(--rule);
+  }
+  .entry__date {
+    display: inline-grid;
+    justify-self: start;
+    align-self: start;
+    gap: 0.35rem;
+    /* a short date ("1 IUL 2026") must not squeeze its category tag into broken words */
+    min-width: 6rem;
+  }
+  .entry__date .tag {
+    contain: inline-size;
+    width: 0;
+    min-width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    padding: 0.2rem 0.25rem;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  @media (max-width: 36rem) {
+    .entry {
+      grid-template-columns: 6.25rem minmax(0, 1fr);
+      gap: var(--s-3);
+    }
+    .entry__date .tag {
+      font-size: 0.5625rem;
+      letter-spacing: 0.03em;
+      padding: 0.16rem 0.2rem;
+      overflow-wrap: anywhere;
+    }
+  }
+  /* extra entries stay hidden unless src/scripts/news-fill.ts finds room for them (desktop only) */
+  .entry--extra:not(.is-shown) {
+    display: none;
   }
   .entry h3 {
     font-size: var(--t-h3);
@@ -515,10 +654,171 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     line-height: 1.5;
     color: var(--ink-2);
   }
-  .bulletin__events {
-    border-top: 1px solid var(--ink);
+  /* sidebar head: label sits on the rule, rule lines up with the Noutati rule */
+  .side-head {
+    display: flex;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--rule-ink);
+    margin-bottom: var(--s-2);
+  }
+  .side-head > h2 {
+    margin: 0 0 var(--s-2);
+  }
+  .side-body {
     padding-top: var(--s-3);
   }
+  @media (min-width: 64rem) {
+    .bulletin {
+      grid-template-rows: auto 1fr;
+      row-gap: 0;
+    }
+    .bulletin__news,
+    .bulletin__events {
+      grid-row: span 2;
+      display: grid;
+      grid-template-rows: subgrid;
+      align-content: start;
+    }
+  }
+  /* "De actualitate": DOM-first so phones and tablets meet it before the news. On desktop it heads the
+     side column (rows 1–2, its rule level with the Noutăți rule) and Acces rapid / Urmează move under it
+     (row 3), while the news list spans rows 2–3 beside them. */
+  @media (min-width: 64rem) {
+    .bulletin--feature {
+      grid-template-rows: auto auto 1fr;
+    }
+    .bulletin--feature .bulletin__news {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+    }
+    .bulletin--feature .entries {
+      grid-row: span 2;
+    }
+    .bulletin--feature .feature {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      display: grid;
+      grid-template-rows: subgrid;
+      align-content: start;
+    }
+    .bulletin--feature .bulletin__events {
+      grid-column: 2;
+      grid-row: 3;
+      display: block;
+      margin-top: var(--s-6);
+    }
+  }
+  .feature__card {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+    padding-top: var(--s-3);
+  }
+  .feature__media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--paper-sunk);
+    border: 1px solid var(--rule);
+    overflow: hidden;
+  }
+  .feature__media :global(.feature__img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* no cover: the traced woodcut crest (public/brand/honterus-crest-placeholder.svg, from build-logo.mjs) */
+  .feature__ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .feature__ph img {
+    height: 62%;
+    width: auto;
+  }
+  .feature__tag {
+    position: absolute;
+    top: var(--s-3);
+    left: var(--s-3);
+    max-width: calc(100% - 2 * var(--s-3));
+    padding: 0.3rem 0.55rem;
+    background: var(--lapis-fill);
+    color: var(--on-dark);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.25;
+    text-transform: uppercase;
+  }
+  .feature__body {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+  }
+  .feature h3 {
+    font-size: clamp(1.35rem, 1.2rem + 0.5vw, 1.6rem);
+    line-height: 1.2;
+  }
+  .feature h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  /* the whole card is one target; the title is its accessible name */
+  .feature h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .feature h3 a:focus-visible {
+    outline: none;
+  }
+  .feature__card:has(h3 a:focus-visible) {
+    outline: 3px solid var(--lapis);
+    outline-offset: 4px;
+  }
+  .feature__card:hover h3 a {
+    text-decoration: underline;
+    text-decoration-color: var(--rubric);
+  }
+  .feature p {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .feature__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-top: var(--s-1);
+    font-weight: 700;
+    color: var(--lapis);
+  }
+  .feature__more :global(svg) {
+    width: 1.1em;
+    height: 1.1em;
+    transition: transform 200ms var(--ease-out);
+  }
+  .feature__card:hover .feature__more :global(svg) {
+    transform: translateX(3px);
+  }
+  /* tablets: one column, so the picture sits beside the text instead of filling the screen */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .feature__card {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--s-5);
+      align-items: start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .feature__more :global(svg) {
+      transition: none;
+    }
+  }
+
   .events {
     margin: 0 0 var(--s-5);
   }
@@ -564,8 +864,9 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
 
   /* ───── 5 · heritage ───── */
   .heritage {
+    --focus-ring: var(--on-dark);
     background: var(--lapis-deep);
-    color: var(--paper);
+    color: var(--on-dark);
     padding-block: var(--s-8);
   }
   .heritage__grid {
@@ -580,23 +881,23 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     }
   }
   .heritage h2 {
-    color: var(--paper);
+    color: var(--on-dark);
     font-size: var(--t-h1);
     margin: var(--s-2) 0 var(--s-4);
   }
   .kicker--light {
-    color: color-mix(in srgb, var(--paper) 75%, transparent);
+    color: color-mix(in srgb, var(--on-dark) 75%, transparent);
   }
   .heritage__lead {
     max-width: 36rem;
     font-family: var(--font-serif);
     font-size: var(--t-lead);
     line-height: 1.5;
-    color: color-mix(in srgb, var(--paper) 88%, transparent);
+    color: color-mix(in srgb, var(--on-dark) 88%, transparent);
   }
   .years {
     margin: var(--s-5) 0 var(--s-6);
-    border-top: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--on-dark) 35%, transparent);
   }
   .years a {
     display: grid;
@@ -604,8 +905,8 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     gap: var(--s-4);
     align-items: baseline;
     padding: var(--s-3) 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
-    color: var(--paper);
+    border-bottom: 1px solid color-mix(in srgb, var(--on-dark) 35%, transparent);
+    color: var(--on-dark);
     text-decoration: none;
   }
   .years time {
@@ -628,17 +929,17 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     justify-self: center;
   }
   .heritage__fig figcaption {
-    color: color-mix(in srgb, var(--paper) 80%, transparent);
+    color: color-mix(in srgb, var(--on-dark) 80%, transparent);
   }
   .heritage__fig :global(.credit) {
-    color: color-mix(in srgb, var(--paper) 65%, transparent);
+    color: color-mix(in srgb, var(--on-dark) 65%, transparent);
   }
   /* The woodcut is printed on a paper plate (white of the scan becomes paper) inside a hairline frame on the night panel. */
   .plate--dark {
-    background: var(--paper);
+    background: var(--on-dark);
     border: 0;
     padding: 0.9rem;
-    outline: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--on-dark) 45%, transparent);
     outline-offset: 0.45rem;
     isolation: isolate;
   }
@@ -650,30 +951,8 @@ const eventWhen = (start: number | null, end: number | null, loc: Locale) =>
     margin-top: var(--s-4);
   }
 
-  /* ───── 6 · video ───── */
-  .video {
+  /* ───── 6 · showcase ───── */
+  .showcase {
     padding-block: var(--s-7) var(--s-8);
-  }
-  .video__frame {
-    max-width: 48rem;
-  }
-  /* desktop: film in the text block, its caption set as a marginal note beside it */
-  @media (min-width: 64rem) {
-    .video__frame {
-      max-width: none;
-    }
-    .video__frame :global(.yt) {
-      display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-      gap: var(--s-6);
-      align-items: end;
-    }
-    .video__frame :global(.yt figcaption) {
-      margin: 0;
-      padding-top: var(--s-2);
-      border-top: 1px solid var(--rule);
-      font-size: 1.05rem;
-      line-height: 1.45;
-    }
   }
 </style>

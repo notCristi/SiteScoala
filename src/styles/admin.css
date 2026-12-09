@@ -272,6 +272,14 @@
   }
 
   /* ── cards & panels ── */
+  .card.card--rubric,
+  .card.card--lapis {
+    border: 4px double var(--rubric);
+    border-radius: 6px;
+  }
+  .card.card--lapis {
+    border-color: var(--lapis);
+  }
   .card {
     background: var(--paper-raised);
     border: 1px solid var(--rule);
@@ -300,12 +308,6 @@
   fieldset.card > legend + * {
     clear: both;
   }
-  .card--rubric {
-    border-left: 4px solid var(--rubric);
-  }
-  .card--lapis {
-    border-left: 4px solid var(--lapis);
-  }
   @media (max-width: 40rem) {
     .card {
       padding: var(--s-4);
@@ -316,14 +318,13 @@
   .flash {
     padding: var(--s-3) var(--s-4);
     margin-bottom: var(--s-4);
-    border: 1px solid var(--rule);
-    border-left: 4px solid var(--lapis);
-    background: var(--lapis-soft);
-    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--lapis-soft) 45%, transparent);
+    border: 4px double var(--lapis);
+    border-radius: 6px;
   }
   .flash--error {
-    border-left-color: var(--rubric);
-    background: var(--rubric-soft);
+    background: color-mix(in srgb, var(--rubric-soft) 45%, transparent);
+    border-color: var(--rubric);
   }
   .flash ul {
     margin: var(--s-2) 0 0 var(--s-5);
@@ -1022,8 +1023,9 @@
   }
   .banner-preview {
     padding: var(--s-3) var(--s-4);
-    border-left: 4px solid var(--seal-red);
-    background: var(--rubric-soft);
+    background: color-mix(in srgb, var(--rubric-soft) 45%, transparent);
+    border: 4px double var(--seal-red);
+    border-radius: 6px;
     font-weight: 700;
   }
   .copybox {

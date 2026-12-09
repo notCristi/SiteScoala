@@ -2,6 +2,7 @@
   {
     "slug": "erasmus-ka1-mobilitati-2025-2026",
     "type": "news",
+    "category": "proiecte",
     "published_at": "2026-10-22",
     "title": {
       "ro": "Erasmus+ KA1: selecția elevilor și mobilitățile din anul școlar 2025–2026",
@@ -24,6 +25,7 @@
   {
     "slug": "rezultate-burse-2026-2027",
     "type": "news",
+    "category": "burse",
     "published_at": "2026-10-16",
     "title": {
       "ro": "Burse școlare 2026–2027: rezultate",
@@ -46,6 +48,7 @@
   {
     "slug": "burse-2026-2027-depunerea-cererilor",
     "type": "news",
+    "category": "burse",
     "published_at": "2026-09-22",
     "title": {
       "ro": "Burse 2026–2027: depunerea cererilor până la 1 octombrie 2026",
@@ -68,6 +71,7 @@
   {
     "slug": "dosare-ces-2026-2027",
     "type": "news",
+    "category": "burse",
     "published_at": "2026-09-15",
     "title": {
       "ro": "Elevi cu cerințe educaționale speciale (CES): dosarele pentru 2026–2027",
@@ -90,6 +94,7 @@
   {
     "slug": "tichete-sociale-2026-2027",
     "type": "news",
+    "category": "burse",
     "published_at": "2026-09-15",
     "title": {
       "ro": "Tichete sociale 2026–2027: cereri până la 1 octombrie 2026",
@@ -112,6 +117,7 @@
   {
     "slug": "bacalaureat-2026-centre-de-examen",
     "type": "news",
+    "category": "examene",
     "published_at": "2026-07-31",
     "title": {
       "ro": "Bacalaureat 2026, sesiunea iulie–august: centrele de examen",
@@ -134,6 +140,7 @@
   {
     "slug": "admitere-liceu-2026-inscrierea-candidatilor-repartizati",
     "type": "news",
+    "category": "admitere",
     "published_at": "2026-07-14",
     "title": {
       "ro": "Admiterea în clasa a IX-a 2026: înscrierea candidaților repartizați",
@@ -156,6 +163,7 @@
   {
     "slug": "transferuri-2026-2027-examene-de-diferente",
     "type": "news",
+    "category": "admitere",
     "published_at": "2026-07-01",
     "title": {
       "ro": "Transferul elevilor pentru 2026–2027: locuri libere și examene de diferențe",
@@ -178,6 +186,7 @@
   {
     "slug": "evaluarea-nationala-2026-vizualizare-si-contestatii",
     "type": "news",
+    "category": "examene",
     "published_at": "2026-06-26",
     "title": {
       "ro": "Evaluarea Națională 2026: vizualizarea lucrărilor și contestații",
@@ -200,6 +209,7 @@
   {
     "slug": "titularizare-2026-testul-de-limba-germana",
     "type": "news",
+    "category": "administrativ",
     "published_at": "2026-06-03",
     "title": {
       "ro": "Titularizare 2026: inspecția specială la clasă și testul de limba germană",
@@ -222,6 +232,7 @@
   {
     "slug": "oferta-educationala-2026-2027",
     "type": "news",
+    "category": "admitere",
     "published_at": "2026-04-20",
     "title": {
       "ro": "Oferta educațională 2026–2027",
@@ -244,6 +255,7 @@
   {
     "slug": "clasa-pregatitoare-2026-2027",
     "type": "news",
+    "category": "admitere",
     "published_at": "2026-03-30",
     "title": {
       "ro": "Clasa pregătitoare 2026–2027: înscriere și rezultate",
@@ -266,6 +278,7 @@
   {
     "slug": "olimpiada-germana-materna-etapa-judeteana-2026",
     "type": "event",
+    "category": "olimpiade",
     "published_at": "2026-03-18",
     "title": {
       "ro": "Olimpiada de limba și literatura germană maternă – etapa județeană 2026",
@@ -288,6 +301,7 @@
   {
     "slug": "olimpiada-limba-romana-minoritati-etapa-judeteana-2026",
     "type": "event",
+    "category": "olimpiade",
     "published_at": "2026-03-17",
     "title": {
       "ro": "Olimpiada de limba și literatura română pentru elevii aparținând minorităților naționale – etapa județeană 2026",
@@ -310,6 +324,7 @@
   {
     "slug": "simulare-evaluare-nationala-bacalaureat-2025-2026",
     "type": "news",
+    "category": "examene",
     "published_at": "2026-02-25",
     "title": {
       "ro": "Simularea Evaluării Naționale și a bacalaureatului, anul școlar 2025–2026",
@@ -332,6 +347,7 @@
   {
     "slug": "proiectul-smartlab",
     "type": "news",
+    "category": "proiecte",
     "published_at": "2025-12-02",
     "title": {
       "ro": "Proiectul SmartLab",
@@ -354,6 +370,7 @@
   {
     "slug": "festivitatea-de-inceput-de-an-scolar-2025-2026",
     "type": "event",
+    "category": "viata-scolara",
     "published_at": "2025-09-01",
     "title": {
       "ro": "Festivitatea de deschidere a anului școlar 2025–2026",
@@ -376,6 +393,7 @@
   {
     "slug": "clasa-pregatitoare-2025-2026",
     "type": "news",
+    "category": "admitere",
     "published_at": "2025-05-15",
     "title": {
       "ro": "Clasa pregătitoare 2025–2026: învățătoarele și rezultatul înscrierii",
@@ -398,6 +416,7 @@
   {
     "slug": "targul-liceelor-2025",
     "type": "event",
+    "category": "viata-scolara",
     "published_at": "2025-05-12",
     "title": {
       "ro": "Târgul liceelor 2025",
@@ -420,6 +439,7 @@
   {
     "slug": "proiect-sprijin-educational-elevi-dezavantajati",
     "type": "news",
+    "category": "proiecte",
     "published_at": "2025-03-01",
     "title": {
       "ro": "Proiectul „Sprijin educațional pentru preșcolarii și elevii dezavantajați”",
@@ -442,6 +462,7 @@
   {
     "slug": "deschiderea-anului-scolar-2024-2025",
     "type": "event",
+    "category": "viata-scolara",
     "published_at": "2024-09-06",
     "title": {
       "ro": "Deschiderea oficială a anului școlar 2024–2025",
@@ -464,6 +485,7 @@
   {
     "slug": "cupa-honterus-la-schi-2024",
     "type": "event",
+    "category": "olimpiade",
     "published_at": "2024-02-15",
     "title": {
       "ro": "Cupa Honterus la schi – 21 februarie 2024",
@@ -486,6 +508,7 @@
   {
     "slug": "deschiderea-anului-scolar-2023-2024",
     "type": "event",
+    "category": "viata-scolara",
     "published_at": "2023-09-01",
     "title": {
       "ro": "Deschiderea oficială a anului școlar 2023–2024",
@@ -508,6 +531,7 @@
   {
     "slug": "schimb-de-elevi-europaschule-troisdorf-2023",
     "type": "news",
+    "category": "proiecte",
     "published_at": "2023-07-22",
     "title": {
       "ro": "Schimb de elevi cu Europaschule Troisdorf, 23–29 septembrie 2023",
@@ -530,6 +554,7 @@
   {
     "slug": "deschiderea-festiva-a-anului-scolar-2022-2023",
     "type": "event",
+    "category": "viata-scolara",
     "published_at": "2022-09-02",
     "title": {
       "ro": "Deschiderea festivă a anului școlar 2022–2023",
@@ -552,6 +577,7 @@
   {
     "slug": "honterus-ski-pokal-2022",
     "type": "event",
+    "category": "olimpiade",
     "published_at": "2022-03-17",
     "title": {
       "ro": "Honterus Ski Pokal 2022",
@@ -574,6 +600,7 @@
   {
     "slug": "comemorare-feldioara-16-octombrie-2021",
     "type": "event",
+    "category": "viata-scolara",
     "published_at": "2021-10-16",
     "title": {
       "ro": "Comemorare la Feldioara, 16 octombrie 2021",

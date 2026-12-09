@@ -6,6 +6,7 @@
 import { schema as s } from '../db';
 import type { RouteId } from '~/i18n/routes';
 import {
+  ANNOUNCEMENT_CATEGORIES,
   ANNOUNCEMENT_TYPES,
   CYCLES,
   DOCUMENT_CATEGORIES,
@@ -38,7 +39,7 @@ export type FieldType =
   | 'file';
 
 /** Where a field is drawn on the edit screen. `content` fields that are localized go in the RO/DE/EN tabs. */
-export type Place = 'content' | 'side' | 'banner' | 'event' | 'advanced';
+export type Place = 'content' | 'side' | 'featured' | 'banner' | 'event' | 'advanced';
 
 export interface FieldDef {
   name: string;
@@ -163,16 +164,22 @@ export const ENTITIES: EntityDef[] = [
     hasTranslationState: true,
     publicRoute: 'article',
     sort: 'published',
-    listColumn: { name: 'type', optionPrefix: 'ann_type_' },
-    filters: [{ name: 'type', options: ANNOUNCEMENT_TYPES, optionPrefix: 'ann_type_' }],
+    listColumn: { name: 'category', optionPrefix: 'ann_cat_' },
+    filters: [
+      { name: 'category', options: ANNOUNCEMENT_CATEGORIES, optionPrefix: 'ann_cat_' },
+      { name: 'type', options: ANNOUNCEMENT_TYPES, optionPrefix: 'ann_type_' },
+    ],
     fields: [
       T('title', 'f_title', 160, true),
       TA('summary', 'f_summary', 300),
       MD(),
+      { name: 'category', type: 'select', label: 'doc_category', options: ANNOUNCEMENT_CATEGORIES, optionPrefix: 'ann_cat_', place: 'side', required: true },
       { name: 'type', type: 'select', label: 'f_type', options: ANNOUNCEMENT_TYPES, optionPrefix: 'ann_type_', place: 'side', required: true, defaultValue: 'news' },
       PUB,
       COVER,
       { name: 'pinnedTop', type: 'checkbox', label: 'pinnedTop', place: 'side' },
+      { name: 'featured', type: 'checkbox', label: 'featured', help: 'featuredHelp', place: 'featured' },
+      { name: 'featuredUntil', type: 'datetime', label: 'featuredUntil', help: 'featuredUntilHelp', place: 'featured' },
       { name: 'pinnedBanner', type: 'checkbox', label: 'pinnedBanner', help: 'bannerHelp', place: 'banner' },
       { name: 'bannerLevel', type: 'select', label: 'bannerLevel', options: ['info', 'warning', 'critical'], optionPrefix: 'lvl_', place: 'banner', defaultValue: 'info' },
       { name: 'bannerText', type: 'text', label: 'bannerText', localized: true, max: 140, place: 'banner' },
@@ -208,6 +215,7 @@ export const ENTITIES: EntityDef[] = [
       { name: 'issuedAt', type: 'date', label: 'doc_issued', place: 'side' },
       { name: 'registrationNo', type: 'text', label: 'doc_regNo', max: 60, place: 'side' },
       { name: 'validUntil', type: 'date', label: 'doc_validUntil', place: 'side' },
+      { name: 'forStudents', type: 'checkbox', label: 'doc_forStudents', help: 'doc_forStudentsHelp', place: 'side' },
       ORDER,
     ],
   },

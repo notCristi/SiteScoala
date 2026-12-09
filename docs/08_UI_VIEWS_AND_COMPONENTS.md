@@ -8,7 +8,7 @@ Frontend guide for the visual & UI rework of **Colegiul Național „Johannes Ho
 
 ### 1.1 Public Shell (`src/layouts/Base.astro`)
 Every public page renders inside `Base.astro`:
-- `<head>`: `<title>`, meta description, `canonical`, `hreflang` alternates (`ro`, `de`, `en`, `x-default`), OpenGraph/Twitter tags, `theme-color`, favicons/manifest, preload for `/fonts/eb-garamond.woff2`, inline `<script>` upgrading `<html class="no-js">` → `<html class="js">`, and `<script type="application/ld+json">` serialized via `safeJson()`.
+- `<head>`: `src/styles/a11y.css` after `global.css`; inline `src/scripts/a11y-boot.js` (imported `?raw`) that applies the visitor's accessibility choices before the first paint; `<title>`, meta description, `canonical`, `hreflang` alternates (`ro`, `de`, `en`, `x-default`), OpenGraph/Twitter tags, `theme-color`, favicons/manifest, preload for `/fonts/eb-garamond.woff2`, inline `<script>` upgrading `<html class="no-js">` → `<html class="js">`, and `<script type="application/ld+json">` serialized via `safeJson()`.
 - `<body>`:
   1. `<a class="skip-link" href="#main">`
   2. `<NoticeBanner>` (urgent/info/warning bars above header)
@@ -16,7 +16,8 @@ Every public page renders inside `Base.astro`:
   4. `<main id="main" tabindex="-1">` (optional `.fallback-note` when `fallback={true}`, then `<slot />`)
   5. `<Footer>`
   6. `<SearchDialog>`
-  7. Shared `IntersectionObserver` script adding `.is-in` and `.is-inked` to `[data-reveal]` and `[data-ink]` elements (`rootMargin: '0px 0px -10% 0px'`, `threshold: 0.15`).
+  7. `<A11yPanel>` (accessibility panel, see §1.3)
+  8. Shared `IntersectionObserver` script adding `.is-in` and `.is-inked` to `[data-reveal]` and `[data-ink]` elements (`rootMargin: '0px 0px -10% 0px'`, `threshold: 0.15`).
 
 ### 1.2 Global Stylesheet (`src/styles/global.css`) & Admin Coupling
 - **Layer order:** `@layer reset, tokens, base, layout, components, utilities;`
@@ -36,11 +37,25 @@ Every public page renders inside `Base.astro`:
 
 ---
 
+### 1.3 Accessibility preferences (panel, tokens, rules)
+- **Where:** `src/components/A11yPanel.astro` (modal `<dialog id="a11y-panel">`, right-hand sheet, chapters I–V), opened by the header's accessibility button (`[data-a11y-open]`; a link to the accessibility statement without JS). Storage + before-paint application: `src/scripts/a11y-boot.js` → `window.honterusA11y` (`read`, `save`, `apply`, `system`), event `honterus:a11y`; types in `src/lib/a11y.ts`. Looks: `src/styles/a11y.css` (unlayered, public site only; `/admin` never runs the boot script, so it is untouched). Reading guide: `src/scripts/reading-guide.ts`. Motion for scripts: `reducedMotion()` / `onMotionChange()` in `src/lib/motion.ts` (system setting **or** the panel).
+- **Storage:** `localStorage['honterus:a11y']` only (no cookies, HTML identical for everyone, edge cache intact). Only explicit choices are stored; „automatic” = key absent.
+- **Attributes on `<html>`:** `data-text="125|150|175"` (root `font-size`; everything is in rem), `data-font="readable"` (`--font-serif` → Atkinson, no long italics), `data-spacing="wide"` (≥ WCAG 1.4.12 values), `data-theme="light|dark"` (always resolved; **light by default**, dark only when the reader picks it, or picks „automat” and the device is dark), `data-contrast="more"` (auto = `prefers-contrast: more`), `data-motion="reduce"` (panel or system), `data-links="highlight"`, `data-focus="strong"`, `data-guide="line|mask"`, `data-a11y="custom"` (rubric dot on the header button + `#a11y-state` description).
+- **Night edition (`data-theme="dark"`):** not an inversion but the same book on night paper: `--paper` #0e1118 (iron-gall black), surfaces in three steps (`--paper` page, `--paper-sunk` #12161f bands and hovers, `--paper-raised` #171c27 sheets), `--ink` #ebe5d8 parchment, `--rubric` #ea6f63 cinnabar, `--lapis` #a7b8ee for links, `--lapis-deep` #0c1630 night panels; structural rules use `--rule-ink` (softened parchment at night, full ink by day); the primary button is printed in parchment (`--btn-bg`/`--btn-fg`); floating sheets (search, mega menus, mobile menu, the panel) are raised with `--shadow-sheet`; a faint paper fibre (SVG noise) on `body`; photographs at 92 % brightness. The 3D hero renders its own moonlit model (`NIGHT_PAPER/LIT/SHADE/INK` and uniform `M` in `honterus-hero-3d.ts`, redrawn on `honterus:a11y`) on exactly the night `--paper`, with a moonlight gradient (`.h3d::before`). Switching theme or contrast in the panel dissolves between the editions (View Transition, 380 ms, skipped with reduced motion). Rules for new UI:
+  - `--rubric` / `--lapis` are **text** colours and turn light in the night edition. For **fills behind light text** use `--lapis-fill` / `--lapis-fill-hover` / `--rubric-fill` (stay dark in every theme).
+  - On the night-blue panels (`--lapis-deep`: utility bar, footer, home heritage, life panel) light ink is `--on-dark` / `--on-dark-2`, **never** `--paper` (which is dark in the night edition); set `--focus-ring: var(--on-dark)` on such panels (the global `:focus-visible` uses `var(--focus-ring, var(--lapis))`).
+  - Translucent paper: `color-mix(in srgb, var(--paper) N%, transparent)`, never `rgb(247 243 234 / …)`.
+  - Structural 1 px rules: `1px solid var(--rule-ink)`, not `var(--ink)`. The primary button reads `--btn-bg`/`--btn-fg`/`--btn-bg-hover`.
+  - The courtyard frieze turns parchment ink (`brightness(0) invert(…) sepia(…)`), in the footer on the night blue.
+- **Text size and breakpoints:** `Header.astro` and `Footer.astro` use **container queries in em** (`@container site-header (max-width: 64em)` etc.), so their breakpoints move with the reader's text size the way they do with browser zoom. With enlarged/spaced/readable text the utility bar and masthead may wrap (never at the default size), long words break (`overflow-wrap: anywhere`), and the home title page grows (`overflow: clip` + `min-height: auto` instead of a locked 100:38 frame).
+- **Report a problem:** the panel links to `contact?despre=accesibilitate&pagina=<path>#formular`; `Contact.astro` preselects „Altceva” and writes the page's address into the message (path validated: `/ro|de|en/...`, ≤ 300 chars).
+
 ## 2. Shared Components & Client JS Contracts (`src/components/`)
 
 | Component | Purpose | Required DOM / JS Hooks (Do Not Break) |
 |---|---|---|
 | `Header.astro` | Utility bar (founded tagline, phone, Staff, Documents, language switcher) + sticky masthead (`NAV` mega-menus) + mobile `<dialog>` menu | `[data-header]` (`.is-condensed` at `scrollY > 80`); `a[data-mega-toggle]` upgraded to `<button>` controlling `#mega-${id}`; `.primary` & `.primary__item` for outside-click / `focusout` closing; `a[data-search-open]` upgraded to `<button>`; `a[data-menu-open]` / `[data-menu-close]` controlling `dialog[data-mobile-menu]` (`#mobile-menu`, plus `.no-js .mobile-menu:target` fallback); `.lang a[hreflang]` preserves `location.search`; `[data-kbd]` rewritten to `⌘ K` on Apple platforms. |
+| `A11yPanel.astro` | Accessibility panel (§1.3): text size, typeface, spacing, theme, contrast, links, animations, reading guide, focus ring, keyboard shortcuts, reset, statement + report links | `dialog[data-a11y-panel]#a11y-panel`; `[data-a11y-form]` with native radio groups named after the setting (`text`, `font`, `spacing`, `theme`, `contrast`, `links`, `motion`, `guide`, `focus`); `[data-a11y-close]`, `[data-a11y-reset]`, `[data-a11y-status]` (`data-done`), `[data-motion-system]`; opens on any `[data-a11y-open]` (delegated); `[data-kbd]` → `⌘ K` on Apple platforms. Needs `window.honterusA11y` (a11y-boot.js). |
 | `Footer.astro` | Full-width `courtyard-frieze.svg`, 4 columns (Contact, Quick links, `AUDIENCES`, Institution), colophon with `honterus-seal-mono-light-small.svg` | Static HTML; reads `settings.contact`, `settings.links`, `AUDIENCES`. |
 | `NoticeBanner.astro` | Renders up to 2 deduplicated active banners (`info`, `warning`, `critical`) | `[data-notice="n${b.id}-${b.rev}"]` and `[data-notice-close]`. Stores dismissal in `localStorage` under `notice:${dataset.notice}` (no cookies!). |
 | `SearchDialog.astro` | Instant in-memory search modal (`Ctrl/Cmd + K`) | `dialog[data-search]` with `data-index="/api/search/${locale}.json"`, `data-groups`, `data-noresults`, `data-emptyhint`, `data-hint`, `data-forms`, `data-intl`, `data-q`; `<input>` combobox; `[data-search-close]`; `[data-status]`; `[data-results]`; delegated click/hover listeners on any `[data-search-open]`. |
@@ -59,10 +74,11 @@ Every public page renders inside `Base.astro`:
 - `honterus-seal.svg` & `honterus-seal-small.svg` (full-color official seal; small variant used in header/hero)
 - `honterus-seal-mono.svg`, `honterus-seal-mono-light.svg`, `honterus-seal-mono-light-small.svg` (monochrome / dark-surface footer variants)
 - `honterus-crest.svg` & `honterus-crest-light.svg` (crest-only variants)
-- `courtyard-frieze.svg` (full-width Honterushof + Black Church architectural frieze in `Footer.astro`)
+- `courtyard-frieze.svg` (full-width Honterushof + Black Church architectural frieze in `Footer.astro`; viewBox `-400 -60 2400 320`. Tâmpa behind: forested crest, summit plateau with the relay mast and cable-car top station, the cable-car clearing, the BRASOV letters on the summit rock, woods engraved as rows of crown scallops (path `WOODS`, lighter), and the Postăvarul ridge faintly behind the east slope (path `FAR`). Drawn by `scripts/brand/draw-courtyard.py`, which writes the paths into `CourtyardElevation.astro`; `scripts/brand/build-frieze.mjs` then emits this file)
 
 ### 3.2 Bespoke SVG Components (`src/components/svg/`)
 - `Seal.astro`, `CrestMark.astro`, `CourtyardElevation.astro`, `CompassRose.astro`, `Graticule.astro`, `DoubleRule.astro`, `Fleuron.astro`, `Manicule.astro`, `RubricNumeral.astro`
+- `FleuronRule.astro`: divider with the ivy leaf (`<Fleuron>`) between two CSS hairlines ending in lozenges, one ink, `aria-hidden`; on Home between the title page and the audience index
 - Stage/section emblems: `EmblemPrimar.astro`, `EmblemGimnaziu.astro`, `EmblemLiceu.astro`, `EmblemDSD.astro`, `EmblemCoetus.astro`, `EmblemPress.astro`
 - `Icon.astro` — 24×24 functional UI glyphs (`currentColor`, `stroke-width="1.5"`):
   `search`, `menu`, `close`, `arrow-right`, `arrow-left`, `external`, `download`, `file-pdf`, `file-doc`, `file-sheet`, `phone`, `mail`, `map-pin`, `clock`, `calendar`, `chevron-down`, `check`, `alert`, `play`, `language`, `user`, `lock`, `upload`, `edit`, `trash`, `eye`, `plus`, `filter`, `grip`.

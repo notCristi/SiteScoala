@@ -1,0 +1,69 @@
+---
+import archive from '../../public/media/heritage/credits.json';
+import type { Locale } from '~/i18n/locales';
+import { creditLine } from '~/lib/media';
+import { ui } from '~/i18n/ui';
+
+interface Props {
+  id: string;
+  locale: Locale;
+  sizes?: string;
+  class?: string;
+}
+
+const { id, locale, sizes = '(min-width: 60rem) 42rem, calc(100vw - 3rem)', class: className, ...attrs } = Astro.props;
+const photo = archive.find((item) => item.id === id);
+const largest = photo?.variants.at(-1);
+const format = { ro: 'adaptat pentru web', de: 'für das Web aufbereitet', en: 'adapted for the web' }[locale];
+---
+
+{photo && largest && (
+  <figure class:list={['school-photo', className]} data-school-photo={id} style={`--school-photo-width:${photo.width}px`} {...attrs}>
+    <div class="plate">
+      <img
+        src={largest.key}
+        srcset={photo.variants.length > 1 ? photo.variants.map(({ key, w }) => `${key} ${w}w`).join(', ') : undefined}
+        sizes={photo.variants.length > 1 ? sizes : undefined}
+        alt={photo.alt[locale]}
+        width={photo.width}
+        height={photo.height}
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <figcaption>
+      {photo.alt[locale]}
+      <span class="credit">
+        <a href={photo.sourceUrl}>{creditLine({ credit: photo.author, license: null }, locale)} <span class="vh">· {ui(locale, 'source')}</span></a>
+        {' · '}
+        {photo.licenseUrl ? <a href={photo.licenseUrl}>{creditLine({ credit: photo.license, license: null }, locale)}</a> : creditLine({ credit: photo.license, license: null }, locale)}
+        {' · '}{format}
+      </span>
+    </figcaption>
+  </figure>
+)}
+
+<style>
+  .school-photo {
+    max-width: min(100%, var(--school-photo-width));
+    min-width: 0;
+    margin: var(--school-photo-margin, 0);
+  }
+  .plate {
+    background: var(--paper-sunk);
+  }
+  .plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    overflow-wrap: anywhere;
+  }
+  .credit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-underline-offset: 0.18em;
+  }
+</style>

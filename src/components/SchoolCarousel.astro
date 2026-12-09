@@ -1,0 +1,705 @@
+---
+/**
+ * „Școala în imagini” (home): a perspective strip of 16:9 plates. The chosen plate faces the reader; the others
+ * turn away on the Y axis and recede in depth, veiled with the paper tone the further they are. Depth is real
+ * 3D (preserve-3d), so the plates order themselves continuously by distance: no z-index swap that could pop.
+ * Interaction (src/scripts/school-carousel.ts): click a side plate to bring it forward; drag or swipe moves
+ * one plate per gesture; arrows, ← → and the category chips do the rest.
+ *
+ * Until the school supplies photographs each plate shows a line drawing of its theme over the placeholder
+ * note „Fotografie în pregătire” (no stock or invented imagery, CLAUDE.md).
+ */
+import Icon from '~/components/svg/Icon.astro';
+import type { Locale } from '~/i18n/locales';
+
+interface Props {
+  locale: Locale;
+  headingId: string;
+  title: string;
+}
+
+const { locale, headingId, title } = Astro.props;
+
+type L = Record<Locale, string>;
+type Theme = 'schule' | 'honterusfest' | 'fasching' | 'martinsfest' | 'sport';
+
+interface SlideSource {
+  theme: Theme;
+  variant: number;
+  badge: L;
+  title: L;
+  description: L;
+}
+
+interface CategoryDef {
+  id: 'all' | Theme;
+  label: L;
+}
+
+const CATEGORIES: CategoryDef[] = [
+  { id: 'all', label: { ro: 'Toate', de: 'Alle', en: 'All' } },
+  { id: 'schule', label: { ro: 'Schule', de: 'Schule', en: 'School' } },
+  { id: 'honterusfest', label: { ro: 'Honterusfest', de: 'Honterusfest', en: 'Honterusfest' } },
+  { id: 'fasching', label: { ro: 'Fasching', de: 'Fasching', en: 'Fasching' } },
+  { id: 'martinsfest', label: { ro: 'Martinsfest', de: 'Martinsfest', en: 'Martinsfest' } },
+  { id: 'sport', label: { ro: 'Ski Pokal & Sport', de: 'Ski-Pokal & Sport', en: 'Ski Cup & Sport' } },
+];
+
+const SLIDES_BY_THEME: Record<Theme, SlideSource[]> = {
+  schule: [
+    {
+      theme: 'schule',
+      variant: 0,
+      badge: { ro: 'Schule', de: 'Schule', en: 'School' },
+      title: { ro: 'Curtea Honterus', de: 'Der Honterushof', en: 'Honterus Courtyard' },
+      description: {
+        ro: 'Inima istorică a școlii, lângă zidul Bisericii Negre.',
+        de: 'Das historische Herz der Schule neben der Schwarzen Kirche.',
+        en: 'The historic heart of the school beside the Black Church.',
+      },
+    },
+    {
+      theme: 'schule',
+      variant: 1,
+      badge: { ro: 'Schule', de: 'Schule', en: 'School' },
+      title: { ro: 'Corpul A (1822–1823)', de: 'Gebäude A (1822/23)', en: 'Building A (1822–23)' },
+      description: {
+        ro: 'Clădirea emblematică cu fațadă roșiatică și arcade.',
+        de: 'Das markante Schulgebäude mit rötlicher Fassade und Bögen.',
+        en: 'The emblematic building with its reddish façade and arches.',
+      },
+    },
+    {
+      theme: 'schule',
+      variant: 2,
+      badge: { ro: 'Schule', de: 'Schule', en: 'School' },
+      title: { ro: 'Corpurile B și C', de: 'Gebäude B und C', en: 'Buildings B and C' },
+      description: {
+        ro: 'Sălile de clasă și laboratoarele colegiului în centrul vechi.',
+        de: 'Klassenräume und Fachkabinette des Kollegs in der Altstadt.',
+        en: 'Classrooms and laboratories of the college in the old town.',
+      },
+    },
+    {
+      theme: 'schule',
+      variant: 3,
+      badge: { ro: 'Schule', de: 'Schule', en: 'School' },
+      title: { ro: 'Biblioteca școlii', de: 'Die Schulbibliothek', en: 'The school library' },
+      description: {
+        ro: 'Fond de carte în limbile română, germană și engleză.',
+        de: 'Buchbestand in rumänischer, deutscher und englischer Sprache.',
+        en: 'Book collection in Romanian, German and English.',
+      },
+    },
+    {
+      theme: 'schule',
+      variant: 4,
+      badge: { ro: 'Schule', de: 'Schule', en: 'School' },
+      title: { ro: 'Deschiderea anului școlar', de: 'Schuljahreseröffnung', en: 'Opening of the school year' },
+      description: {
+        ro: 'Festivitatea de pe terenul Corpului D și slujba din Biserica Neagră.',
+        de: 'Feier auf dem Sportplatz und Gottesdienst in der Schwarzen Kirche.',
+        en: 'Ceremony at Building D and service in the Black Church.',
+      },
+    },
+  ],
+  honterusfest: [
+    {
+      theme: 'honterusfest',
+      variant: 0,
+      badge: { ro: 'Honterusfest', de: 'Honterusfest', en: 'Honterusfest' },
+      title: { ro: 'Serbarea din 1845', de: 'Festtradition seit 1845', en: 'Festival since 1845' },
+      description: {
+        ro: 'Sărbătoarea câmpenească a întregii comunități honteriene.',
+        de: 'Das Schulfest im Grünen für die gesamte Schulgemeinschaft.',
+        en: 'The open-air festival of the whole school community.',
+      },
+    },
+    {
+      theme: 'honterusfest',
+      variant: 1,
+      badge: { ro: 'Honterusfest', de: 'Honterusfest', en: 'Honterusfest' },
+      title: { ro: 'Fanfara „Burzenland”', de: 'Blaskapelle „Burzenland“', en: '“Burzenland” brass band' },
+      description: {
+        ro: 'Alaiul pornește din Curtea Honterus în ultima sâmbătă din mai.',
+        de: 'Der Festzug startet am letzten Samstag im Mai vor der Schule.',
+        en: 'The procession sets out from school on the last Saturday in May.',
+      },
+    },
+    {
+      theme: 'honterusfest',
+      variant: 2,
+      badge: { ro: 'Honterusfest', de: 'Honterusfest', en: 'Honterusfest' },
+      title: { ro: 'Poiana Mică', de: 'In der Schulerau', en: 'At Poiana Mică' },
+      description: {
+        ro: 'Întreceri, jocuri și întâlniri între generații de absolvenți.',
+        de: 'Wettspiele und Begegnungen zwischen Schülern und Absolventen.',
+        en: 'Games, contests and reunions across generations of alumni.',
+      },
+    },
+    {
+      theme: 'honterusfest',
+      variant: 3,
+      badge: { ro: 'Honterusfest', de: 'Honterusfest', en: 'Honterusfest' },
+      title: { ro: 'Cor și dansuri săsești', de: 'Chor und Volkstanz', en: 'Choir and folk dance' },
+      description: {
+        ro: 'Momente artistice pregătite de elevii colegiului.',
+        de: 'Künstlerische Beiträge der Schülerinnen und Schüler.',
+        en: 'Musical and dance performances by the college’s pupils.',
+      },
+    },
+    {
+      theme: 'honterusfest',
+      variant: 4,
+      badge: { ro: 'Honterusfest', de: 'Honterusfest', en: 'Honterusfest' },
+      title: { ro: 'Coetus Honteri', de: 'Coetus Honteri', en: 'Coetus Honteri' },
+      description: {
+        ro: 'Spiritul comunității de elevi din 1543 până astăzi.',
+        de: 'Der Geist der Schülergemeinschaft von 1543 bis heute.',
+        en: 'The spirit of the student community from 1543 to today.',
+      },
+    },
+  ],
+  fasching: [
+    {
+      theme: 'fasching',
+      variant: 0,
+      badge: { ro: 'Fasching', de: 'Fasching', en: 'Fasching' },
+      title: { ro: 'Carnavalul liceenilor', de: 'Der Oberstufen-Fasching', en: 'Upper-school carnival' },
+      description: {
+        ro: 'Sărbătoarea claselor IX–XII la începutul lunii februarie.',
+        de: 'Das Fest der Klassen 9 bis 12 Anfang Februar.',
+        en: 'The carnival of Years 9 to 12 in early February.',
+      },
+    },
+    {
+      theme: 'fasching',
+      variant: 1,
+      badge: { ro: 'Fasching', de: 'Fasching', en: 'Fasching' },
+      title: { ro: 'Costume și teme de clasă', de: 'Kostüme und Klassenmottos', en: 'Costumes and class themes' },
+      description: {
+        ro: 'Fiecare clasă își alege o temă creativă și pregătește un moment.',
+        de: 'Jede Klasse wählt ein Thema und gestaltet einen eigenen Auftritt.',
+        en: 'Each class chooses a creative theme and prepares an act.',
+      },
+    },
+    {
+      theme: 'fasching',
+      variant: 2,
+      badge: { ro: 'Fasching', de: 'Fasching', en: 'Fasching' },
+      title: { ro: 'Consiliul elevilor', de: 'Der Schülerrat', en: 'The Student Council' },
+      description: {
+        ro: 'Organizarea evenimentelor de liceu de către reprezentanții elevilor.',
+        de: 'Mitgestaltung der Schulveranstaltungen durch gewählte Schüler.',
+        en: 'Upper-school events organised by elected pupil representatives.',
+      },
+    },
+    {
+      theme: 'fasching',
+      variant: 3,
+      badge: { ro: 'Fasching', de: 'Fasching', en: 'Fasching' },
+      title: { ro: 'Balul bobocilor', de: 'Ball der Neuntklässler', en: 'Freshers’ Ball' },
+      description: {
+        ro: 'Seara de bun venit pentru elevii noilor clase a IX-a.',
+        de: 'Der Abend, an dem die Neuntklässler willkommen geheißen werden.',
+        en: 'The evening welcoming the new Year 9 pupils.',
+      },
+    },
+    {
+      theme: 'fasching',
+      variant: 4,
+      badge: { ro: 'Fasching', de: 'Fasching', en: 'Fasching' },
+      title: { ro: 'Bazarul de Crăciun și Paști', de: 'Weihnachts- und Osterbasar', en: 'Christmas & Easter bazaar' },
+      description: {
+        ro: 'Inițiative ale claselor și comunității părinților și elevilor.',
+        de: 'Gemeinsame Basare vor Weihnachten und vor Ostern.',
+        en: 'Traditional seasonal bazaars across the school community.',
+      },
+    },
+  ],
+  martinsfest: [
+    {
+      theme: 'martinsfest',
+      variant: 0,
+      badge: { ro: 'Martinsfest', de: 'Martinsfest', en: 'Martinsfest' },
+      title: { ro: 'Sărbătoarea din 11 noiembrie', de: 'Martinsfest am 11. November', en: '11 November celebration' },
+      description: {
+        ro: 'Tradiția claselor primare cu momentul comun din Biserica Neagră.',
+        de: 'Die Tradition der Grundschulklassen in der Schwarzen Kirche.',
+        en: 'The primary classes’ tradition in the Black Church.',
+      },
+    },
+    {
+      theme: 'martinsfest',
+      variant: 1,
+      badge: { ro: 'Martinsfest', de: 'Martinsfest', en: 'Martinsfest' },
+      title: { ro: 'Felinare și lumină', de: 'Laternen und Licht', en: 'Lanterns and light' },
+      description: {
+        ro: 'Atelierul de felinare al elevilor din ciclul primar.',
+        de: 'Selbstgebastelte Laternen der Schülerinnen und Schüler.',
+        en: 'Handmade lanterns crafted by primary school pupils.',
+      },
+    },
+    {
+      theme: 'martinsfest',
+      variant: 2,
+      badge: { ro: 'Martinsfest', de: 'Martinsfest', en: 'Martinsfest' },
+      title: { ro: 'Povestea Sfântului Martin', de: 'Die Geschichte von St. Martin', en: 'The story of St Martin' },
+      description: {
+        ro: 'Un prilej anual de a vorbi despre generozitate și grijă.',
+        de: 'Ein jährlicher Anlass für Großzügigkeit und Miteinander.',
+        en: 'An annual moment to celebrate generosity and kindness.',
+      },
+    },
+    {
+      theme: 'martinsfest',
+      variant: 3,
+      badge: { ro: 'Martinsfest', de: 'Martinsfest', en: 'Martinsfest' },
+      title: { ro: 'Cântece în germană', de: 'Lieder auf Deutsch', en: 'Songs in German' },
+      description: {
+        ro: 'Corurile claselor primare și acompaniamentul muzical.',
+        de: 'Gemeinsamer Gesang der Grundschulklassen.',
+        en: 'Primary class choirs performing traditional German songs.',
+      },
+    },
+    {
+      theme: 'martinsfest',
+      variant: 4,
+      badge: { ro: 'Martinsfest', de: 'Martinsfest', en: 'Martinsfest' },
+      title: { ro: 'Voluntariat și solidaritate', de: 'Ehrenamt und Gemeinschaft', en: 'Volunteering & solidarity' },
+      description: {
+        ro: 'Acțiuni caritabile ale elevilor pentru comunitatea brașoveană.',
+        de: 'Soziale Projekte der Klassen für die Stadtgemeinschaft.',
+        en: 'Charitable school initiatives for the Brașov community.',
+      },
+    },
+  ],
+  sport: [
+    {
+      theme: 'sport',
+      variant: 0,
+      badge: { ro: 'Ski Pokal', de: 'Ski-Pokal', en: 'Ski Cup' },
+      title: { ro: 'Honterus Ski Pokal', de: 'Honterus Ski-Pokal', en: 'Honterus Ski Pokal' },
+      description: {
+        ro: 'Concursul tradițional de schi al colegiului în Poiana Brașov.',
+        de: 'Der traditionelle Skiwettbewerb des Kollegs in Schulerau.',
+        en: 'The college’s traditional ski competition in Poiana Brașov.',
+      },
+    },
+    {
+      theme: 'sport',
+      variant: 1,
+      badge: { ro: 'Sport', de: 'Sport', en: 'Sport' },
+      title: { ro: 'Echipele sportive', de: 'Schulsportteams', en: 'School sports teams' },
+      description: {
+        ro: 'Participări la competiții județene și naționale școlare.',
+        de: 'Teilnahme an Kreis- und Landeswettbewerben.',
+        en: 'Participation in county and national school competitions.',
+      },
+    },
+    {
+      theme: 'sport',
+      variant: 2,
+      badge: { ro: 'SKV', de: 'SKV', en: 'SKV' },
+      title: { ro: 'Drumeție cu SKV', de: 'Wandern mit dem SKV', en: 'Hiking with SKV' },
+      description: {
+        ro: 'Excursii montane în parteneriat cu Siebenbürgischer Karpatenverein.',
+        de: 'Bergwanderungen in Zusammenarbeit mit dem SKV.',
+        en: 'Mountain hikes in partnership with the Carpathian Society.',
+      },
+    },
+    {
+      theme: 'sport',
+      variant: 3,
+      badge: { ro: 'Club', de: 'AG', en: 'Club' },
+      title: { ro: 'Jugend debattiert', de: 'Jugend debattiert', en: 'Jugend debattiert' },
+      description: {
+        ro: 'Clubul de dezbateri în limba germană și etapele naționale.',
+        de: 'Deutschsprachige Debatten und Landeswettbewerbe.',
+        en: 'German-language debating club and national rounds.',
+      },
+    },
+    {
+      theme: 'sport',
+      variant: 4,
+      badge: { ro: 'Olimpiade', de: 'Olympiaden', en: 'Olympiads' },
+      title: { ro: 'Olimpiade și concursuri', de: 'Olympiaden und Wettbewerbe', en: 'Olympiads & contests' },
+      description: {
+        ro: 'Pregătire și rezultate la limba germană, științe și umaniste.',
+        de: 'Erfolge in Deutsch, Natur- und Geisteswissenschaften.',
+        en: 'Achievements in German, sciences and the humanities.',
+      },
+    },
+  ],
+};
+
+const THEMES: Theme[] = ['schule', 'honterusfest', 'fasching', 'martinsfest', 'sport'];
+/** every picture once, theme by theme; „Toate” shows the first of each theme */
+const SLIDES = THEMES.flatMap((t) => SLIDES_BY_THEME[t]);
+const FIRST_COUNT = SLIDES.filter((s) => s.variant === 0).length;
+
+const UI_TEXT = {
+  placeholder: { ro: 'Fotografie în pregătire', de: 'Fotografie folgt', en: 'Photograph forthcoming' },
+  catsLabel: { ro: 'Categorii galerii', de: 'Galerie-Kategorien', en: 'Gallery categories' },
+  regionLabel: { ro: 'Galerie foto', de: 'Bildergalerie', en: 'Picture gallery' },
+  hint: {
+    ro: 'Alegeți o imagine cu un clic, trageți sau folosiți săgețile.',
+    de: 'Bild anklicken, ziehen oder die Pfeiltasten verwenden.',
+    en: 'Click a picture, drag, or use the arrow keys.',
+  },
+  prev: { ro: 'Imaginea anterioară', de: 'Vorheriges Bild', en: 'Previous picture' },
+  next: { ro: 'Imaginea următoare', de: 'Nächstes Bild', en: 'Next picture' },
+} as const;
+---
+
+<div class="pgal" data-school-carousel>
+  <div class="wrap pgal__head">
+    <div class="pgal__top">
+      <h2 id={headingId} class="sec-h">{title}</h2>
+      <nav class="pgal__cats" aria-label={UI_TEXT.catsLabel[locale]}>
+        <ul role="list">
+          {
+            CATEGORIES.map((c, i) => (
+              <li>
+                <button type="button" class="chip" data-cat-btn={c.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+                  {c.label[locale]}
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+    <p class="pgal__hint">{UI_TEXT.hint[locale]}</p>
+  </div>
+
+  <div class="pgal__stage" data-stage role="region" aria-roledescription="carousel" aria-label={UI_TEXT.regionLabel[locale]} tabindex="0">
+    <div class="pgal__space">
+    {
+      SLIDES.map((s) => (
+        <button
+          type="button"
+          class="pgal__card"
+          data-card
+          data-theme={s.theme}
+          data-first={s.variant === 0 ? '1' : undefined}
+          hidden={s.variant !== 0}
+          aria-label={`${s.title[locale]}. ${s.description[locale]}`}
+        >
+          <span class="pgal__plate" data-variant={String(s.variant)}>
+            <span class="pgal__graticule" aria-hidden="true" />
+            <span class="pgal__art" aria-hidden="true">
+                  {s.theme === 'schule' && (
+                    <svg viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M36 244H444M52 244V132h376v112" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+                    <path d="M88 244v-58a28 28 0 0 1 56 0v58M170 244v-58a28 28 0 0 1 56 0v58M254 244v-58a28 28 0 0 1 56 0v58M336 244v-58a28 28 0 0 1 56 0v58" stroke="currentColor" stroke-width="1.4" />
+                    <path d="M104 244v-52M116 244v-58M128 244v-52M186 244v-52M198 244v-58M210 244v-52M270 244v-52M282 244v-58M294 244v-52M352 244v-52M364 244v-58M376 244v-52" stroke="currentColor" stroke-width="0.75" opacity="0.38" />
+                    <path d="M240 24l26 44v64h-52V68l26-44z" stroke="currentColor" stroke-width="1.4" />
+                    <circle cx="240" cy="92" r="13" stroke="var(--rubric)" stroke-width="1.4" />
+                    </svg>
+                  )}
+                  {s.theme === 'honterusfest' && (
+                    <svg viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M28 244H452M34 230l104-86 72 54 96-100 144 132" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+                    <path d="M132 230l20-62 20 62M308 230l18-52 18 52" stroke="currentColor" stroke-width="1.25" />
+                    <path d="M72 238l32-32M96 238l28-28M348 238l32-32M372 238l28-28" stroke="currentColor" stroke-width="0.8" opacity="0.38" />
+                    <path d="M240 42v48M240 42l48 14-48 14" stroke="var(--rubric)" stroke-width="1.4" />
+                    </svg>
+                  )}
+                  {s.theme === 'fasching' && (
+                    <svg viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M40 244H440M52 44c68 32 126 32 188 0 62 32 120 32 188 0" stroke="currentColor" stroke-width="1.25" />
+                    <polygon points="240,56 296,136 240,216 184,136" stroke="currentColor" stroke-width="1.45" />
+                    <polygon points="146,96 182,148 146,200 110,148" stroke="currentColor" stroke-width="1.2" opacity="0.65" />
+                    <polygon points="334,96 370,148 334,200 298,148" stroke="currentColor" stroke-width="1.2" opacity="0.65" />
+                    <path d="M210 116l60 40M210 156l60-40" stroke="currentColor" stroke-width="0.8" opacity="0.35" />
+                    <circle cx="240" cy="136" r="14" stroke="var(--rubric)" stroke-width="1.4" />
+                    </svg>
+                  )}
+                  {s.theme === 'martinsfest' && (
+                    <svg viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M44 244H436M136 244V104a104 104 0 0 1 208 0v140" stroke="currentColor" stroke-width="1.1" opacity="0.4" />
+                    <path d="M240 34v30M208 82h64l14 104H194l14-104z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="miter" />
+                    <path d="M208 186h64M218 82l-6 104M262 82l6 104" stroke="currentColor" stroke-width="0.9" opacity="0.5" />
+                    <path d="M240 112c12 14 12 30 0 42-12-12-12-28 0-42z" stroke="var(--rubric)" stroke-width="1.5" />
+                    <path d="M168 134h16M296 134h16M180 96l14 10M300 96l-14 10" stroke="var(--rubric)" stroke-width="1.15" opacity="0.7" />
+                    </svg>
+                  )}
+                  {s.theme === 'sport' && (
+                    <svg viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M28 244H452M44 226L180 62l78 88 66-62 108 138" stroke="currentColor" stroke-width="1.45" stroke-linecap="square" />
+                    <path d="M180 62l28 164M180 92l-38 56M180 120l-56 76M180 148l-72 78" stroke="currentColor" stroke-width="0.85" opacity="0.42" />
+                    <path d="M84 246c92-34 214-36 312-8" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M324 38v40M324 38l36 10-36 10" stroke="var(--rubric)" stroke-width="1.4" />
+                    </svg>
+                  )}
+            </span>
+            <span class="pgal__ph" aria-hidden="true">{UI_TEXT.placeholder[locale]}</span>
+          </span>
+          <span class="pgal__band" aria-hidden="true">
+            <span class="tag tag--lapis pgal__tag">{s.badge[locale]}</span>
+            <span class="pgal__title">{s.title[locale]}</span>
+            <span class="pgal__desc">{s.description[locale]}</span>
+          </span>
+          <span class="pgal__veil" data-veil aria-hidden="true" />
+        </button>
+      ))
+    }
+    </div>
+  </div>
+
+  <div class="pgal__nav">
+    <button type="button" class="pgal__btn" data-prev aria-label={UI_TEXT.prev[locale]}>
+      <Icon name="arrow-left" />
+    </button>
+    <p class="pgal__count num" data-counter aria-live="polite">{Math.floor(FIRST_COUNT / 2) + 1} / {FIRST_COUNT}</p>
+    <button type="button" class="pgal__btn" data-next aria-label={UI_TEXT.next[locale]}>
+      <Icon name="arrow-right" />
+    </button>
+  </div>
+</div>
+
+<script>
+  import { mount } from '~/scripts/school-carousel';
+  mount();
+</script>
+
+<style>
+  .pgal {
+    overflow: hidden;
+  }
+  .pgal__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-3) var(--s-5);
+  }
+  .pgal__top .sec-h {
+    margin: 0;
+  }
+  .pgal__hint {
+    margin-top: var(--s-2);
+    font-size: var(--t-small);
+    color: var(--ink-2);
+  }
+  .pgal__cats ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+  }
+  .pgal__cats .chip[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  /* phones: one scrollable row of chips instead of three wrapped rows */
+  @media (max-width: 40rem) {
+    .pgal__cats {
+      width: calc(100% + var(--gutter));
+      margin-right: calc(-1 * var(--gutter));
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pgal__cats::-webkit-scrollbar {
+      display: none;
+    }
+    .pgal__cats ul {
+      flex-wrap: nowrap;
+      padding-right: var(--gutter);
+    }
+    .pgal__cats li {
+      flex: none;
+    }
+  }
+
+  /* the strip: the stage holds the perspective and takes the drags; the 3D space inside it is click-through
+     (its own plane would otherwise sit in front of the receding plates and catch their clicks), only the
+     plates take pointer events. Real 3D, so plates sort by depth continuously. */
+  .pgal__stage {
+    --card-w: min(30rem, 76vw);
+    position: relative;
+    height: calc(var(--card-w) * 9 / 16 + 6.75rem);
+    margin-top: var(--s-6);
+    perspective: 1400px;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: 2px solid transparent; /* stays visible in forced-colours mode, which drops box-shadow */
+  }
+  .pgal__stage:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--lapis);
+  }
+  .pgal__stage.is-dragging {
+    cursor: grabbing;
+  }
+  .pgal__space {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+  .pgal__card {
+    pointer-events: auto;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--card-w);
+    margin-left: calc(var(--card-w) / -2);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--paper-raised);
+    color: var(--ink);
+    text-align: left;
+    font: inherit;
+    cursor: inherit;
+    box-shadow:
+      0 0 0 5px var(--paper),
+      0 0 0 6px color-mix(in srgb, var(--paper-sunk), #000 28%),
+      0 18px 36px -18px rgb(21 23 30 / 0.28);
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+  .pgal__card:focus-visible {
+    outline: 2px solid transparent; /* stays visible in forced-colours mode, which drops box-shadow */
+    box-shadow:
+      0 0 0 5px var(--paper),
+      0 0 0 8px var(--lapis);
+  }
+  .pgal__plate {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+    background: var(--paper-sunk);
+  }
+  .pgal__graticule {
+    position: absolute;
+    inset: 0.6rem;
+    border: 1px solid var(--rule);
+  }
+  .pgal__plate[data-variant='1'] .pgal__graticule {
+    background: radial-gradient(circle at 20% 25%, transparent 48%, var(--rule) 48.5%, transparent 49%);
+  }
+  .pgal__plate[data-variant='2'] .pgal__graticule {
+    background: radial-gradient(circle at 80% 30%, transparent 52%, var(--rule) 52.5%, transparent 53%);
+  }
+  .pgal__plate[data-variant='3'] .pgal__graticule {
+    background: linear-gradient(to bottom, transparent 49.5%, var(--rule) 50%, transparent 50.5%);
+  }
+  .pgal__plate[data-variant='4'] .pgal__graticule {
+    background: linear-gradient(to right, transparent 49.5%, var(--rule) 50%, transparent 50.5%);
+  }
+  .pgal__art {
+    position: absolute;
+    inset: 7% 11% 15%;
+  }
+  .pgal__art :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .pgal__ph {
+    position: relative;
+    margin-bottom: 0.65rem;
+    padding: 0 0.5rem;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+    background: var(--paper-sunk);
+  }
+  .pgal__band {
+    display: grid;
+    justify-items: start;
+    gap: 0.2rem;
+    padding: 0.7rem 0.9rem 0.85rem;
+    border-top: 1px solid var(--rule);
+  }
+  .pgal__tag {
+    font-size: 0.625rem;
+  }
+  .pgal__title {
+    margin-top: 0.15rem;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+  .pgal__desc {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* receding plates are veiled with the paper tone (opaque layer: nothing behind shows through) */
+  .pgal__veil {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .pgal__nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-4);
+    margin-top: var(--s-4);
+  }
+  .pgal__btn {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      opacity 200ms ease,
+      background-color 150ms ease;
+  }
+  .pgal__btn:hover {
+    background: var(--paper-sunk);
+  }
+  .pgal__btn:focus-visible {
+    outline: 2px solid transparent; /* stays visible in forced-colours mode, which drops box-shadow */
+    box-shadow: var(--focus);
+  }
+  .pgal__btn :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .pgal__btn[data-off] {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .pgal__count {
+    min-width: 4rem;
+    margin: 0;
+    text-align: center;
+    font-size: var(--t-small);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pgal__btn {
+      transition: none;
+    }
+  }
+</style>

@@ -177,12 +177,23 @@ export const galleryItems = sqliteTable(
 
 // ─────────────────────────── ANNOUNCEMENTS ───────────────────────────
 export const ANNOUNCEMENT_TYPES = ['news', 'urgent', 'event', 'achievement'] as const;
+export const ANNOUNCEMENT_CATEGORIES = [
+  'admitere',
+  'examene',
+  'burse',
+  'proiecte',
+  'olimpiade',
+  'viata-scolara',
+  'administrativ',
+] as const;
+export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number];
 export const announcements = sqliteTable(
   'announcements',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     slug: text('slug').notNull().unique(),
     type: text('type', { enum: ANNOUNCEMENT_TYPES }).notNull().default('news'),
+    category: text('category', { enum: ANNOUNCEMENT_CATEGORIES }).notNull().default('administrativ'),
     status: status(),
     titleRo: text('title_ro').notNull(),
     titleDe: text('title_de'),
@@ -207,12 +218,20 @@ export const announcements = sqliteTable(
     eventStart: ts('event_start'),
     eventEnd: ts('event_end'),
     pinnedTop: flag('pinned_top'),
+    /** "De actualitate" block on the home page; shown while featuredUntil is in the future (default: 7 days). */
+    featured: flag('featured'),
+    featuredUntil: ts('featured_until'),
     sourceUrl: text('source_url'),
     publishedAt: ts('published_at'),
     ...translation(),
     ...audit(),
   },
-  (t) => [index('ann_pub_idx').on(t.status, t.publishedAt), index('ann_banner_idx').on(t.pinnedBanner, t.bannerUntil)],
+  (t) => [
+    index('ann_pub_idx').on(t.status, t.publishedAt),
+    index('ann_banner_idx').on(t.pinnedBanner, t.bannerUntil),
+    index('ann_cat_idx').on(t.status, t.category, t.publishedAt),
+    index('ann_feat_idx').on(t.featured, t.featuredUntil),
+  ],
 );
 
 // ───────────────────────── EDITABLE PAGES ─────────────────────────
@@ -298,6 +317,8 @@ export const documents = sqliteTable(
     issuedAt: ts('issued_at'),
     registrationNo: text('registration_no'),
     validUntil: ts('valid_until'),
+    /** listed under „Documente importante” for pupils (home → Elevi; documents register, ?cat=elevi) */
+    forStudents: flag('for_students'),
     status: status(),
     publishedAt: ts('published_at'),
     sortOrder: integer('sort_order').notNull().default(0),

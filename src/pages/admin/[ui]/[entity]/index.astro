@@ -131,6 +131,7 @@ const listColField = listCol ? def.fields.find((f) => f.name === listCol.name) :
                   {def.key === 'personal' && r.roleRo ? <small>{String(r.roleRo)}</small> : null}
                   {r.slug ? <small>/{String(r.slug)}</small> : null}
                   {def.key === 'anunturi' && r.pinnedBanner && Number(r.bannerUntil ?? 0) > Date.now() ? <span class="chip chip--critical">banner</span> : null}
+                  {def.key === 'anunturi' && r.featured && Number(r.featuredUntil ?? 0) > Date.now() ? <span class="chip chip--active">{t('featuredChip')}</span> : null}
                 </td>
                 {listCol && <td data-l={listColField ? t(listColField.label) : ''}>{listColField ? optionLabel(listColField, String(r[listCol.name] ?? ''), t) : String(r[listCol.name] ?? '')}</td>}
                 {def.hasStatus || def.key === 'personal' ? (

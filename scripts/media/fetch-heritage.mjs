@@ -45,6 +45,8 @@ export const HERITAGE = [
   { id: 'panorama', file: 'Panorama of Brașov old town with the Black Church and Mount Tâmpa (2025).jpg', alt: { ro: 'Centrul vechi al Brașovului cu Biserica Neagră și Tâmpa', de: 'Die Kronstädter Altstadt mit Schwarzer Kirche und Zinne', en: 'Brașov old town with the Black Church and Mount Tâmpa' } },
   { id: 'biserica-neagra-interior', file: 'Biserica Neagră interior.jpg', alt: { ro: 'Interiorul Bisericii Negre', de: 'Innenraum der Schwarzen Kirche', en: 'Interior of the Black Church' } },
   { id: 'burzenland-1532', file: 'Burzenland-JohannesHonterus-1532.jpg', alt: { ro: 'Țara Bârsei pe harta lui Honterus din 1532', de: 'Das Burzenland auf der Honterus-Karte von 1532', en: 'The Burzenland on Honterus’s 1532 map' } },
+  { id: 'honterusfest-1912', file: 'Honterusfest 1912.jpg', alt: { ro: 'Honterusfest lângă Brașov, pe o carte poștală publicată în 1912', de: 'Honterusfest bei Kronstadt auf einer 1912 veröffentlichten Postkarte', en: 'Honterusfest near Brașov on a postcard published in 1912' } },
+  { id: 'scoala-c', file: 'Johannes Honterus School Brasov Building C part 1.JPG', alt: { ro: 'Corpul C al colegiului, clădirea în care se află biblioteca', de: 'Gebäude C des Kollegs, in dem die Schulbibliothek untergebracht ist', en: 'Building C of the college, which houses the school library' } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -118,7 +120,7 @@ if (process.argv.includes('--variants')) {
 
 for (const h of HERITAGE) {
   const done = byId.get(h.id);
-  if (done && !force && (await exists(join(OUT, `${h.id}-1024.webp`)))) continue;
+  if (!force && done?.variants.length && (await Promise.all(done.variants.map(({ key }) => exists(join('public', key))))).every(Boolean)) continue;
   try {
     console.log(`→ ${h.file}`);
     const meta = await info(h.file);

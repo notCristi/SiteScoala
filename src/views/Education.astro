@@ -1,10 +1,10 @@
 ---
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
 import CycleTriptych from '~/components/CycleTriptych.astro';
 import Icon from '~/components/svg/Icon.astro';
-import EmblemDSD from '~/components/svg/EmblemDSD.astro';
-import EmblemPress from '~/components/svg/EmblemPress.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
 import { pick } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { getPages } from '~/server/content';
@@ -20,18 +20,20 @@ const projects = pages.get('projects');
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]}>
+    <SchoolPhoto slot="illustration" id="scoala-a" locale={locale} sizes="(min-width: 48rem) 21rem, calc(100vw - 3rem)" />
+  </PageHead>
   <div class="wrap">
     <CycleTriptych locale={locale} pages={pages} />
     <div class="pair">
       <a class="panel" href={url('german', locale)} data-reveal>
-        <span class="panel__emblem" aria-hidden="true"><EmblemDSD /></span>
+        <ProgrammeLogo id="dsd" decorative />
         <span class="panel__t">{german ? pick(german, 'title', locale).value : 'DSD'}</span>
         {german && <span class="panel__l" lang={pick(german, 'lead', locale).lang}>{pick(german, 'lead', locale).value}</span>}
         <Icon name="arrow-right" />
       </a>
       <a class="panel" href={url('projects', locale)} data-reveal style="--i:1">
-        <span class="panel__emblem" aria-hidden="true"><EmblemPress /></span>
+        <ProgrammeLogo id="erasmus" decorative />
         <span class="panel__t">{projects ? pick(projects, 'title', locale).value : 'Erasmus+'}</span>
         {projects && <span class="panel__l" lang={pick(projects, 'lead', locale).lang}>{pick(projects, 'lead', locale).value}</span>}
         <Icon name="arrow-right" />
@@ -51,14 +53,10 @@ const projects = pages.get('projects');
     display: grid;
     gap: var(--s-2);
     padding: var(--s-5);
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
     background: var(--paper-sunk);
     color: var(--ink);
     text-decoration: none;
-  }
-  .panel__emblem {
-    width: 3.5rem;
-    color: var(--ink);
   }
   .panel__t {
     font-family: var(--font-serif);

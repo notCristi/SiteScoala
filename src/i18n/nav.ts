@@ -179,7 +179,7 @@ export const AUDIENCES: { id: 'elevi' | 'parinti' | 'viitori' | 'profesori'; lin
       { label: l('Diploma DSD', 'Deutsches Sprachdiplom (DSD)', 'German Language Diploma (DSD)'), route: 'guide', params: { kind: 'dsd' } },
       { label: l('Olimpiade și concursuri', 'Olympiaden und Wettbewerbe', 'Olympiads and competitions'), route: 'guide', params: { kind: 'olimpiade' } },
       { label: l('Proiecte și Erasmus+', 'Projekte und Erasmus+', 'Projects and Erasmus+'), route: 'projects' },
-      { label: l('Coetus și Consiliul Elevilor', 'Coetus und Schülerrat', 'Coetus and the Student Council'), route: 'coetus' },
+      { label: l('Documente importante', 'Wichtige Dokumente', 'Key documents'), route: 'documents', query: { cat: 'elevi' } },
     ],
   },
   {
@@ -189,7 +189,7 @@ export const AUDIENCES: { id: 'elevi' | 'parinti' | 'viitori' | 'profesori'; lin
       { label: l('Documente și regulamente', 'Dokumente und Ordnungen', 'Documents and regulations'), route: 'documents' },
       { label: l('Posturi și concursuri', 'Stellen und Wettbewerbe', 'Vacancies and appointments'), route: 'documents', query: { cat: 'posturi' } },
       { label: l('Rapoarte și strategie', 'Berichte und Strategie', 'Reports and strategy'), route: 'documents', query: { cat: 'rapoarte' } },
-      { label: l('Proiecte Erasmus+', 'Erasmus+-Projekte', 'Erasmus+ projects'), route: 'projects' },
+      { label: l('Anunțuri administrative', 'Mitteilungen der Verwaltung', 'Administrative notices'), route: 'news', query: { cat: 'administrativ' } },
     ],
   },
 ];

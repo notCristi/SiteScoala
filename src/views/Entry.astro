@@ -3,11 +3,16 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Picture from '~/components/Picture.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
+import EuFundingMark from '~/components/EuFundingMark.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
 import Fleuron from '~/components/svg/Fleuron.astro';
 import Icon from '~/components/svg/Icon.astro';
 import { pick } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { caption, creditLine } from '~/lib/media';
+import { lifePhotos } from '~/lib/editorial-photos';
+import { lifeLogo, projectLogo } from '~/lib/programme-logos';
 import { getMedia, type Life, type Project } from '~/server/content';
 import type { ViewProps } from './types';
 
@@ -15,6 +20,8 @@ const { locale, match, alternates, settings, banners, entity } = Astro.props as 
 const isProject = match.id === 'project';
 const e = entity as Project & Life;
 const cover = await getMedia(e.coverMediaId);
+const photo = isProject ? undefined : lifePhotos[e.slug];
+const logo = isProject ? projectLogo(e) : lifeLogo(e.slug);
 const t = pick(e, 'title', locale);
 const s = pick(e, 'summary', locale);
 const body = pick(e, 'bodyHtml', locale);
@@ -28,6 +35,7 @@ const parent = isProject
   <div class="wrap book">
     <div class="book__gutter"></div>
     <article class="book__text">
+      {logo && <div class="entry-logo"><ProgrammeLogo id={logo} /></div>}
       {
         cover && (
           <figure class="cover">
@@ -39,6 +47,8 @@ const parent = isProject
         )
       }
       {body.value && <div class="prose" lang={body.lang} set:html={body.value} />}
+      {isProject && e.slug === 'sprijin-educational-pids' && <EuFundingMark locale={locale} />}
+      {photo && cover?.id !== `h-${photo}` && <SchoolPhoto id={photo} locale={locale} class="entry-photo" />}
       <div class="end" aria-hidden="true"><Fleuron /></div>
     </article>
     <aside class="book__margin">
@@ -58,6 +68,12 @@ const parent = isProject
 </Base>
 
 <style>
+  .entry-logo {
+    margin-bottom: var(--s-5);
+  }
+  .entry-photo {
+    --school-photo-margin: var(--s-5) 0 0;
+  }
   .book {
     padding-bottom: var(--s-8);
   }
@@ -75,7 +91,7 @@ const parent = isProject
     margin-bottom: var(--s-5);
   }
   .facts div {
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
     padding-top: var(--s-2);
   }
   .facts dt {

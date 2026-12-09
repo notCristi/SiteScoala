@@ -113,6 +113,17 @@
     --lapis-soft: #e3e7f3;
     --lapis-deep: #0b1b4d;
     --seal-blue: #001f77;
+    /* fills behind light text (buttons, labels, the urgent notice): stay dark in every theme, unlike --lapis/--rubric,
+       which are text colours and turn light in the night theme (src/styles/a11y.css) */
+    --lapis-fill: #0e2c86;
+    --lapis-fill-hover: #0a2066;
+    --rubric-fill: #b0121e;
+    /* the primary button (one per view); the night edition prints it in parchment */
+    --btn-bg: var(--lapis-fill);
+    --btn-bg-hover: var(--lapis-fill-hover);
+    --btn-fg: var(--on-dark);
+    /* structural ink rules (section heads, register tops, frames): full ink by day, softened at night */
+    --rule-ink: var(--ink);
     --on-dark: #f7f3ea;
     --on-dark-2: #c9c6d6;
 
@@ -219,8 +230,9 @@
     text-decoration-thickness: 2px;
     text-decoration-color: currentColor;
   }
+  /* on the night panels (utility bar, footer, heritage) --focus-ring switches to paper */
   :focus-visible {
-    outline: 3px solid var(--lapis);
+    outline: 3px solid var(--focus-ring, var(--lapis));
     outline-offset: 2px;
     border-radius: 1px;
   }
@@ -388,7 +400,7 @@
   /* Double rule — the seal's keylined ring, flattened */
   .double-rule {
     height: 5px;
-    border-block: 1px solid var(--ink);
+    border-block: 1px solid var(--rule-ink);
     opacity: 0.85;
   }
   .double-rule--soft {
@@ -397,8 +409,8 @@
 
   /* Buttons — press blocks, not pills */
   .btn {
-    --_bg: var(--lapis);
-    --_fg: var(--on-dark);
+    --_bg: var(--btn-bg);
+    --_fg: var(--btn-fg);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -417,7 +429,7 @@
     border-radius: var(--radius);
   }
   .btn:hover {
-    --_bg: var(--lapis-hover);
+    --_bg: var(--btn-bg-hover);
     text-decoration: none;
   }
   .btn svg {
@@ -435,7 +447,7 @@
     border-color: var(--ink);
   }
   .btn--light {
-    --_bg: var(--paper);
+    --_bg: var(--on-dark);
     --_fg: var(--lapis-deep);
   }
   .btn--light:hover {
@@ -563,10 +575,10 @@
   }
 
   /* Figures — tipped-in plates */
+  /* hairline set a little away from the picture, a darker shade of the page */
   .plate {
-    background: var(--paper-raised);
-    padding: 6px;
-    border: 1px solid var(--ink);
+    outline: 1px solid color-mix(in srgb, var(--paper-sunk), #000 28%);
+    outline-offset: 5px;
   }
   .plate img {
     width: 100%;

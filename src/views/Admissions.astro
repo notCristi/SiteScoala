@@ -1,6 +1,8 @@
 ---
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
+import ProgrammeLogo from '~/components/ProgrammeLogo.astro';
 import Icon from '~/components/svg/Icon.astro';
 import { pick } from '~/i18n/locales';
 import { url, type GuideKind } from '~/i18n/routes';
@@ -18,7 +20,9 @@ const GO = { ro: 'Vedeți pașii', de: 'Zu den Schritten', en: 'See the steps' }
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
-  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]} />
+  <PageHead locale={locale} title={title} lead={lead?.value} leadLang={lead?.lang} crumbs={[{ label: title }]}>
+    <SchoolPhoto slot="illustration" id="scoala-b" locale={locale} sizes="(min-width: 48rem) 21rem, calc(100vw - 3rem)" />
+  </PageHead>
   <div class="wrap">
     {
       nav.columns!.map((col, ci) => (
@@ -46,6 +50,7 @@ const GO = { ro: 'Vedeți pașii', de: 'Zu den Schritten', en: 'See the steps' }
                       <a href={url('guide', locale, { kind })}>{ln.label[locale]}</a>
                     </h3>
                     {ln.note && <p class="reg__note">{ln.note[locale]}</p>}
+                    {kind === 'dsd' && <div class="guide-brand"><ProgrammeLogo id="dsd" compact decorative /></div>}
                     {gl?.value && (
                       <p class="reg__lead" lang={gl.lang}>
                         {gl.value}
@@ -67,6 +72,9 @@ const GO = { ro: 'Vedeți pașii', de: 'Zu den Schritten', en: 'See the steps' }
 </Base>
 
 <style>
+  .guide-brand {
+    margin-block: var(--s-2);
+  }
   /* Each group is a numbered register (like the news list), not a grid of cards. */
   .group {
     display: grid;
@@ -82,7 +90,7 @@ const GO = { ro: 'Vedeți pașii', de: 'Zu den Schritten', en: 'See the steps' }
     display: grid;
     align-content: start;
     gap: var(--s-2);
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
     padding-top: var(--s-3);
   }
   .group__num {
@@ -103,7 +111,7 @@ const GO = { ro: 'Vedeți pașii', de: 'Zu den Schritten', en: 'See the steps' }
   }
   .register {
     margin: 0;
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
   }
   .reg {
     position: relative;

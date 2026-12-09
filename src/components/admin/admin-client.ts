@@ -191,6 +191,18 @@ bannerOn?.addEventListener('change', () => {
   }
 });
 
+// ── "De actualitate" defaults: end date +7 days when switched on ──
+const featBox = document.querySelector('[data-featured]');
+const featOn = featBox?.querySelector<HTMLInputElement>('input[name="featured"]');
+const featUntil = featBox?.querySelector<HTMLInputElement>('input[name="featuredUntil"]');
+featOn?.addEventListener('change', () => {
+  if (featOn.checked && featUntil && (!featUntil.value || new Date(featUntil.value).getTime() <= Date.now())) {
+    const d = new Date(Date.now() + 7 * 86400_000);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    featUntil.value = d.toISOString().slice(0, 16);
+  }
+});
+
 // ── document file → title from file name ──
 document.querySelector<HTMLInputElement>('[data-docfile]')?.addEventListener('change', (e) => {
   const f = (e.target as HTMLInputElement).files?.[0];

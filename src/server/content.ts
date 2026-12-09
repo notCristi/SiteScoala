@@ -127,8 +127,12 @@ export async function getPages(keys: string[]) {
 }
 
 // ───────────── announcements ─────────────
-export async function listNews(opts: { limit?: number; offset?: number; type?: Announcement['type'] } = {}) {
-  const where = and(eq(s.announcements.status, PUB), opts.type ? eq(s.announcements.type, opts.type) : undefined);
+export async function listNews(opts: { limit?: number; offset?: number; type?: Announcement['type']; category?: Announcement['category'] } = {}) {
+  const where = and(
+    eq(s.announcements.status, PUB),
+    opts.type ? eq(s.announcements.type, opts.type) : undefined,
+    opts.category ? eq(s.announcements.category, opts.category) : undefined,
+  );
   const d = db();
   const [rows, [count]] = await d.batch([
     d
@@ -141,6 +145,20 @@ export async function listNews(opts: { limit?: number; offset?: number; type?: A
     d.select({ n: sql<number>`count(*)` }).from(s.announcements).where(where),
   ]);
   return { rows, total: count?.n ?? 0 };
+}
+
+/**
+ * The one announcement shown in the home page's "De actualitate" block: the most recently published
+ * item marked important whose featuredUntil is still in the future. None → the block is not drawn.
+ */
+export async function getFeatured(now = Date.now()) {
+  const [row] = await db()
+    .select()
+    .from(s.announcements)
+    .where(and(eq(s.announcements.status, PUB), eq(s.announcements.featured, true), gt(s.announcements.featuredUntil, now)))
+    .orderBy(desc(s.announcements.publishedAt))
+    .limit(1);
+  return row;
 }
 
 export async function getArticle(slug: string) {

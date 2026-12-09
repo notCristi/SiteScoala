@@ -26,6 +26,37 @@ const fCycle = q.get('ciclu') ?? '';
 const fText = (q.get('q') ?? '').slice(0, 200);
 
 const cats = DOCUMENT_CATEGORIES.filter((c) => docs.some((d) => d.category === c));
+/** Pseudo-category: documents the school marked „Important pentru elevi” (home → Elevi → Documente importante). */
+const STUDENTS = 'elevi';
+const studentsLabel = ({ ro: 'Importante pentru elevi', de: 'Wichtig für Schüler', en: 'For students' } as const)[locale];
+const hasStudents = docs.some((d) => d.forStudents);
+const inCat = (d: (typeof docs)[number], c: string) => (c === STUDENTS ? d.forStudents : d.category === c);
+/**
+ * Documents pupils need that the school has not published yet: shown under „Importante pentru elevi” as
+ * greyed "coming soon" rows (no link, no file), each one disappearing as soon as the real document is
+ * uploaded and marked „Important pentru elevi” in /admin.
+ */
+const now = new Date();
+const schoolYear = now.getMonth() >= 8 ? `${now.getFullYear()}-${now.getFullYear() + 1}` : `${now.getFullYear() - 1}-${now.getFullYear()}`;
+const studentDocs = docs.filter((d) => d.forStudents);
+const expected = [
+  {
+    key: 'motivare',
+    title: { ro: 'Cerere de motivare a absențelor (de la părinți)', de: 'Entschuldigungsantrag der Eltern für Fehlzeiten', en: 'Parents’ request to excuse absences' }[locale],
+    cat: CATEGORY_LABELS.formulare[locale],
+    year: '',
+    have: studentDocs.some((d) => fold(d.titleRo).includes('motivare')),
+  },
+  {
+    key: 'calendar',
+    title: CATEGORY_LABELS.calendar[locale],
+    cat: CATEGORY_LABELS.calendar[locale],
+    year: schoolYear,
+    have: studentDocs.some((d) => d.category === 'calendar'),
+  },
+].filter((p) => !p.have);
+const soon = ({ ro: 'În curând', de: 'Demnächst', en: 'Coming soon' } as const)[locale];
+const soonGroup = ({ ro: 'Urmează să fie publicate', de: 'Werden noch veröffentlicht', en: 'To be published' } as const)[locale];
 const years = [...new Set(docs.map((d) => d.academicYear).filter((y): y is string => !!y))].sort().reverse();
 const catOrder = new Map(DOCUMENT_CATEGORIES.map((c, i) => [c, i]));
 const rows = docs.map((d) => {
@@ -45,7 +76,7 @@ const groups = [...years, NO_YEAR]
 const noYearLabel = ({ ro: 'Fără an școlar', de: 'Ohne Schuljahr', en: 'No school year' } as const)[locale];
 const activeFilters = [fCat, fYear, fCycle, fText].filter(Boolean).length;
 const visible = (r: (typeof rows)[number]) =>
-  (!fCat || r.d.category === fCat) && (!fYear || r.d.academicYear === fYear) && (!fCycle || r.cyc.length === 0 || r.cyc.includes(fCycle)) && (!fText || fold(fText).split(/\s+/).every((w) => r.hay.includes(w)));
+  (!fCat || inCat(r.d, fCat)) && (!fYear || r.d.academicYear === fYear) && (!fCycle || r.cyc.length === 0 || r.cyc.includes(fCycle)) && (!fText || fold(fText).split(/\s+/).every((w) => r.hay.includes(w)));
 const shown = rows.filter(visible).length;
 const title = page ? pick(page, 'title', locale).value : L('documents');
 const lead = page ? pick(page, 'lead', locale) : undefined;
@@ -98,6 +129,15 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
       <ul role="list">
         <li><a class="chip" href={url('documents', locale)} aria-current={!fCat ? 'true' : undefined} data-cat="">{L('filterAll')}</a></li>
         {
+          (hasStudents || fCat === STUDENTS) && (
+            <li>
+              <a class="chip" href={url('documents', locale, {}, { cat: STUDENTS })} aria-current={fCat === STUDENTS ? 'true' : undefined} data-cat={STUDENTS}>
+                {studentsLabel}
+              </a>
+            </li>
+          )
+        }
+        {
           cats.map((c) => (
             <li>
               <a class="chip" href={url('documents', locale, {}, { cat: c })} aria-current={c === fCat ? 'true' : undefined} data-cat={c}>
@@ -139,7 +179,7 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
         </tr>
         {
           g.rows.map((r) => (
-            <tr hidden={!visible(r)} data-row data-cat={r.d.category} data-year={r.d.academicYear ?? ''} data-cycles={r.cyc.join(',')} data-hay={r.hay}>
+            <tr hidden={!visible(r)} data-row data-cat={r.d.category} data-elevi={r.d.forStudents ? '1' : undefined} data-year={r.d.academicYear ?? ''} data-cycles={r.cyc.join(',')} data-hay={r.hay}>
               <td class="register__title">
                 <a href={docUrl(r.d)} target="_blank" rel="noopener" lang={r.t.lang} data-astro-prefetch="false">
                   <i class={`ficon ficon--${icon(ext(r.d))}`} aria-hidden="true" />
@@ -165,8 +205,31 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
       </tbody>
         ))
       }
+      {
+        expected.length > 0 && (
+          <tbody data-soon hidden={fCat !== STUDENTS}>
+            <tr class="register__year">
+              <th scope="colgroup" colspan="4">{soonGroup}</th>
+            </tr>
+            {expected.map((p) => (
+              <tr class="register__soon">
+                <td class="register__title">
+                  <span class="soon-title">
+                    <i class="ficon ficon--doc" aria-hidden="true" />
+                    <span>{p.title}</span>
+                    <span class="tag tag--muted">{soon}</span>
+                  </span>
+                </td>
+                <td data-label={L('filterCategory')}>{p.cat}</td>
+                <td data-label={L('filterYear')} class="num register__yr">{p.year ? formatSchoolYear(p.year, locale) : '—'}</td>
+                <td data-label={L('docFormat')} class="num">—</td>
+              </tr>
+            ))}
+          </tbody>
+        )
+      }
     </table>
-    <p class="empty" hidden={shown > 0} data-empty>{L('docsEmpty')}</p>
+    <p class="empty" hidden={shown > 0 || (fCat === STUDENTS && expected.length > 0)} data-empty>{L('docsEmpty')}</p>
   </div>
 </Base>
 
@@ -191,12 +254,14 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
       let n = 0;
       for (const r of rows) {
         const cyc = r.dataset.cycles ? r.dataset.cycles.split(',') : [];
-        const ok = (!cat || r.dataset.cat === cat) && (!an || r.dataset.year === an) && (!ciclu || !cyc.length || cyc.includes(ciclu)) && words.every((w) => r.dataset.hay!.includes(w));
+        const ok = (!cat || (cat === 'elevi' ? r.dataset.elevi === '1' : r.dataset.cat === cat)) && (!an || r.dataset.year === an) && (!ciclu || !cyc.length || cyc.includes(ciclu)) && words.every((w) => r.dataset.hay!.includes(w));
         r.hidden = !ok;
         if (ok) n++;
       }
       count.textContent = countWith(n, count.dataset.intl!, JSON.parse(count.dataset.forms!) as CountForms);
-      empty.hidden = n > 0;
+      const soonRows = root.querySelector<HTMLElement>('[data-soon]');
+      if (soonRows) soonRows.hidden = cat !== 'elevi';
+      empty.hidden = n > 0 || (!!soonRows && cat === 'elevi');
       for (const g of groups) g.querySelector<HTMLElement>('.register__year')!.hidden = !g.querySelector('tr[data-row]:not([hidden])');
       const active = [cat, an, ciclu, words.length ? 'q' : ''].filter(Boolean).length;
       if (activeN) activeN.textContent = active ? `(${active})` : '';
@@ -237,7 +302,7 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
     align-items: end;
     padding: var(--s-5);
     background: var(--paper-sunk);
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
   }
   @media (max-width: 64rem) {
     .docs .filters {
@@ -322,7 +387,7 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
   }
   @media (max-width: 40rem) {
     .docs .filters-box {
-      border-top: 1px solid var(--ink);
+      border-top: 1px solid var(--rule-ink);
       background: var(--paper-sunk);
     }
     .docs .filters-box > summary {
@@ -367,7 +432,7 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
     text-transform: uppercase;
     color: var(--ink-2);
     padding: 0.6rem 1rem 0.6rem 0;
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule-ink);
   }
   .docs .register td {
     padding: 0.85rem 1rem 0.85rem 0;
@@ -403,7 +468,7 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
     text-transform: none;
     font-variant-numeric: lining-nums;
     color: var(--ink);
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule-ink);
   }
   .docs tbody:first-of-type .register__year th {
     padding-top: var(--s-4);
@@ -446,6 +511,26 @@ const icon = (e: string) => (e === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'ods'].includ
   .docs .empty {
     padding: var(--s-6) 0;
     color: var(--ink-2);
+  }
+  /* not yet published: same row, greyed, no link */
+  .docs .register__soon td {
+    color: var(--ink-2);
+  }
+  .docs .soon-title {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: 1.02rem;
+    font-weight: 500;
+    font-style: italic;
+  }
+  .docs .soon-title .ficon {
+    opacity: 0.45;
+  }
+  .docs .soon-title .tag {
+    font-style: normal;
   }
   @media (max-width: 48rem) {
     .docs .register thead {

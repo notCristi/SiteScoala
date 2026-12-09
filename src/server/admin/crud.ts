@@ -187,7 +187,14 @@ export async function parseForm(ctx: APIContext, def: EntityDef, fd: FormData, e
         values[f.name] = v ? v.toLowerCase() : null;
         break;
       case 'select':
-        values[f.name] = f.options?.includes(v) ? v : (f.defaultValue ?? f.options?.[0] ?? null);
+        if (f.options?.includes(v)) {
+          values[f.name] = v;
+        } else if (f.required && f.defaultValue === undefined) {
+          values[f.name] = '';
+          errors[f.name] = 'errRequired';
+        } else {
+          values[f.name] = f.defaultValue ?? f.options?.[0] ?? null;
+        }
         break;
       case 'multiselect':
         values[f.name] = fd
@@ -292,6 +299,11 @@ export async function parseForm(ctx: APIContext, def: EntityDef, fd: FormData, e
       }
     }
     if (def.key === 'personal' && !values.sortName) values.sortName = values.fullName;
+    // "De actualitate": an item marked important without an end date stays on the home page for 7 days
+    if (def.key === 'anunturi' && values.featured) {
+      if (!values.featuredUntil) values.featuredUntil = Date.now() + 7 * 86400_000;
+      else if (Number(values.featuredUntil) <= Date.now()) errors.featuredUntil = 'errFeaturedPast';
+    }
     if (def.key === 'anunturi' && values.pinnedBanner) {
       if (!values.bannerTextRo || !values.bannerUntil) errors.bannerUntil = 'errBannerUntil';
     }

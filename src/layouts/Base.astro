@@ -1,5 +1,8 @@
 ---
 import '~/styles/global.css';
+// after global.css: the visitor's accessibility choices override the design tokens (public site only, not /admin)
+import '~/styles/a11y.css';
+import a11yBoot from '~/scripts/a11y-boot.js?raw';
 import { LOCALES, LOCALE_META, type Locale } from '~/i18n/locales';
 import type { RouteId } from '~/i18n/routes';
 import { ui } from '~/i18n/ui';
@@ -7,6 +10,7 @@ import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
 import NoticeBanner from '~/components/NoticeBanner.astro';
 import SearchDialog from '~/components/SearchDialog.astro';
+import A11yPanel from '~/components/A11yPanel.astro';
 import type { Announcement, SiteSettings } from '~/server/content';
 
 interface Props {
@@ -87,6 +91,8 @@ const safeJson = (v: unknown) =>
     <meta property="og:locale" content={LOCALE_META[locale].ogLocale} />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>document.documentElement.classList.replace('no-js', 'js');</script>
+    {/* accessibility choices (text size, theme, contrast, motion…) applied before the first paint: no flash */}
+    <script is:inline set:html={a11yBoot} />
     <script type="application/ld+json" set:html={safeJson(jsonLd ?? org)} />
   </head>
   <body>
@@ -105,6 +111,7 @@ const safeJson = (v: unknown) =>
     </main>
     <Footer locale={locale} settings={settings} />
     <SearchDialog locale={locale} />
+    <A11yPanel locale={locale} />
     <script>
       // One shared observer: set-in reveals and ink-draw ornaments, once each.
       const els = document.querySelectorAll<HTMLElement>('[data-reveal], [data-ink]');
@@ -129,8 +136,9 @@ const safeJson = (v: unknown) =>
   .fallback-note {
     margin-top: var(--s-4);
     padding: var(--s-3) var(--s-4);
-    border-left: 3px solid var(--rubric);
-    background: var(--paper-sunk);
+    background: color-mix(in srgb, var(--paper-sunk) 45%, transparent);
+    border: 4px double var(--rubric);
+    border-radius: 6px;
     font-size: var(--t-small);
   }
 </style>

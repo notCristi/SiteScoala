@@ -24,3 +24,6 @@ Thumbs.db
 /seed/
 .cache/
 /.pages/
+
+# Claude session scratch (screenshots, previews)
+/Claude outputs/

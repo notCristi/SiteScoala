@@ -2,6 +2,7 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import Picture from '~/components/Picture.astro';
+import SchoolPhotoStrip from '~/components/SchoolPhotoStrip.astro';
 import { pick, formatDate } from '~/i18n/locales';
 import { url } from '~/i18n/routes';
 import { ui } from '~/i18n/ui';
@@ -18,6 +19,10 @@ const title = ({ ro: 'Galerie', de: 'Galerie', en: 'Gallery' } as const)[locale]
 
 <Base locale={locale} title={title} description={({ ro: 'Fotografii din viața Colegiului Național „Johannes Honterus” Brașov: festivități, proiecte, concursuri și Curtea Honterus.', de: 'Fotos aus dem Leben des Honterus-Nationalkollegs Kronstadt: Feiern, Projekte, Wettbewerbe und der Honterushof.', en: 'Photographs from the life of the “Johannes Honterus” National College: ceremonies, projects, competitions and the Honterus Courtyard.' } as const)[locale]} route={match.id} alternates={alternates} settings={settings} banners={banners}>
   <PageHead locale={locale} title={title} crumbs={[{ label: ({ ro: 'Viața școlară', de: 'Schulleben', en: 'School life' } as const)[locale], route: 'life' }, { label: title }]} />
+  <section class="wrap archive-photos" aria-labelledby="archive-photos">
+    <h2 id="archive-photos">{{ ro: 'Curtea Honterus și tradițiile școlii', de: 'Honterushof und Schultraditionen', en: 'Honterus Courtyard and school traditions' }[locale]}</h2>
+    <SchoolPhotoStrip ids={['curtea-honterus', 'scoala-c', 'honterusfest-1912']} locale={locale} />
+  </section>
   {
     galleries.length === 0 && (
       <div class="wrap-narrow empty">
@@ -61,6 +66,11 @@ const title = ({ ro: 'Galerie', de: 'Galerie', en: 'Gallery' } as const)[locale]
 </Base>
 
 <style>
+  .archive-photos {
+    display: grid;
+    gap: var(--s-5);
+    padding-block: var(--s-2) var(--s-6);
+  }
   .empty {
     display: grid;
     justify-items: center;

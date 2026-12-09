@@ -8,6 +8,34 @@
       "when": 1795727119772,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796487004053,
+      "tag": "0001_dapper_gertrude_yorkes",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796756922570,
+      "tag": "0002_featured_announcements",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796760850066,
+      "tag": "0003_documents_for_students",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796766747509,
+      "tag": "0004_home_lead_short",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 ---
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
+import SchoolPhoto from '~/components/SchoolPhoto.astro';
 import Icon from '~/components/svg/Icon.astro';
 import CompassRose from '~/components/svg/CompassRose.astro';
 import { pick } from '~/i18n/locales';
@@ -27,7 +28,6 @@ const findBody = lead2 && body?.value ? body.value.slice(lead2[0].length) : body
 const tel = (p: string) => `tel:+4${p.replace(/\s/g, '')}`;
 const sent = Astro.url.searchParams.get('trimis') === '1';
 const err = form && !form.ok ? form.error : Astro.url.searchParams.get('eroare');
-const v = form && !form.ok ? form.values : emptyValues();
 const T = {
   formTitle: { ro: 'Scrieți-ne', de: 'Schreiben Sie uns', en: 'Write to us' },
   name: { ro: 'Nume și prenume', de: 'Vor- und Nachname', en: 'Full name' },
@@ -47,7 +47,22 @@ const T = {
   errLimit: { ro: 'Din această rețea s-au trimis deja mai multe mesaje în ultima oră. Scrieți-ne direct prin e-mail sau sunați la secretariat.', de: 'Aus diesem Netz wurden in der letzten Stunde bereits mehrere Nachrichten gesendet. Bitte schreiben Sie uns direkt per E-Mail oder rufen Sie im Sekretariat an.', en: 'Several messages have already been sent from this network in the last hour. Please email us directly or call the school office.' },
   privacy: { ro: 'Datele sunt folosite doar pentru a vă răspunde.', de: 'Ihre Angaben werden nur zur Beantwortung verwendet.', en: 'Your details are used only to reply to you.' },
   find: { ro: 'Cum ajungeți', de: 'Anfahrt', en: 'Finding us' },
+  a11yReport: {
+    ro: 'Problemă de accesibilitate pe pagina:\n{url}\n\nCe s-a întâmplat și cu ce dispozitiv sau program (de exemplu un cititor de ecran)?\n',
+    de: 'Barriere auf der Seite:\n{url}\n\nWas ist passiert, und mit welchem Gerät oder Programm (zum Beispiel einem Screenreader)?\n',
+    en: 'Accessibility problem on the page:\n{url}\n\nWhat happened, and with which device or program (for example a screen reader)?\n',
+  },
 } as const;
+// "Report an accessibility problem" (accessibility panel, A11yPanel.astro): ?despre=accesibilitate&pagina=/ro/…
+// opens the form with the topic "Something else" and the page's address already in the message.
+const reportFrom = Astro.url.searchParams.get('despre') === 'accesibilitate' ? (Astro.url.searchParams.get('pagina') ?? '') : null;
+const reportPath = reportFrom && reportFrom.length <= 300 && /^\/(ro|de|en)(\/[\w\-./%]*)?$/.test(reportFrom) ? reportFrom : url('accessibility', locale);
+const v =
+  form && !form.ok
+    ? form.values
+    : reportFrom !== null
+      ? { ...emptyValues(), topic: 'altele' as const, message: T.a11yReport[locale].replace('{url}', new URL(reportPath, Astro.url.origin).href) }
+      : emptyValues();
 ---
 
 <Base locale={locale} title={title} description={lead?.value} route={match.id} alternates={alternates} settings={settings} banners={banners}>
@@ -85,6 +100,7 @@ const T = {
     <section class="find" aria-labelledby="c-find">
       <h2 id="c-find" lang={findTitle ? body?.lang : undefined}>{findTitle ?? T.find[locale]}</h2>
       {findBody ? <div class="prose" lang={body?.lang} set:html={findBody} /> : null}
+      <SchoolPhoto id="scoala-b" locale={locale} class="building-photo" sizes="(min-width: 60rem) 36rem, calc(100vw - 3rem)" />
     </section>
 
     <section class="form-wrap" id="formular" aria-labelledby="c-form">
@@ -162,6 +178,9 @@ const T = {
 </script>
 
 <style>
+  .building-photo {
+    --school-photo-margin: var(--s-4) 0 0;
+  }
   .contact {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -170,11 +189,12 @@ const T = {
   }
   @media (max-width: 56rem) {
     .contact {
-      grid-template-columns: 1fr;
+      /* minmax(0, …): with enlarged text the column may not grow past the screen */
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .card {
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
     padding-top: var(--s-4);
   }
   .school {
@@ -247,7 +267,7 @@ const T = {
     margin-top: var(--s-5);
   }
   .find {
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--rule-ink);
     padding-top: var(--s-4);
     min-width: 0;
   }
@@ -299,7 +319,7 @@ const T = {
   }
   @media (max-width: 36rem) {
     .row {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .form label {
@@ -310,6 +330,7 @@ const T = {
   .form input,
   .form select,
   .form textarea {
+    min-width: 0; /* fields never push past the column, whatever the text size */
     min-height: 3rem;
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--rule-strong);
@@ -337,12 +358,14 @@ const T = {
     font-weight: 600;
   }
   .msg--ok {
-    background: var(--lapis-soft);
-    border-left: 3px solid var(--lapis);
+    background: color-mix(in srgb, var(--lapis-soft) 45%, transparent);
+    border: 4px double var(--lapis);
+    border-radius: 6px;
   }
   .msg--err {
-    background: var(--rubric-soft);
-    border-left: 3px solid var(--rubric);
+    background: color-mix(in srgb, var(--rubric-soft) 45%, transparent);
+    border: 4px double var(--rubric);
+    border-radius: 6px;
   }
   .small {
     font-size: var(--t-small);

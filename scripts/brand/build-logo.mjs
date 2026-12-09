@@ -234,4 +234,18 @@ out(
   'public/brand/honterus-seal-small.svg',
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><circle cx="250" cy="250" r="${sm(R)}" fill="#FFFFFF"/><g fill="none"><circle cx="250" cy="250" r="${sm(R - t / 2)}" stroke="${RED}" stroke-width="${sm(t)}"/><circle cx="250" cy="250" r="${sm(R - t * 1.5)}" stroke="${BLUE}" stroke-width="${sm(t)}"/><circle cx="250" cy="250" r="${sm(R)}" stroke="#111111" stroke-width="${sm(hair)}"/><circle cx="250" cy="250" r="${sm(R - 2 * t)}" stroke="#111111" stroke-width="${sm(hair)}"/></g><path fill="#111111" fill-rule="evenodd" d="${q(legendTop + legendBottom)}"/><path fill="#111111" fill-rule="evenodd" d="${q(crest)}"/></svg>\n`,
 );
+// Stand-in picture for a news item without a cover (home page, "De actualitate"): the traced woodcut crest
+// printed in faded lapis on paper, on the 500-unit grid like the footer seal. Decorative, so no accessible name.
+out(
+  'public/brand/honterus-crest-placeholder.svg',
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometry.crestBox.map(sm).join(' ')}" aria-hidden="true"><path fill="${PAPER}" d="${q(crestBack)}"/><path fill="#6F7BAA" fill-rule="evenodd" d="${q(crest)}"/></svg>\n`,
+);
+// Sprite for <CrestMark> (src/components/svg/CrestMark.astro): the same traced crest as symbols, so a page
+// references one cached file instead of inlining the paths. The ink takes the referencing element's color
+// (currentColor); the paper behind the white highlights takes --crest-paper. `silhouette` is the outer
+// cartouche alone, for marks too small to carry the woodcut hatching.
+out(
+  'public/brand/honterus-crest-sprite.svg',
+  `<svg xmlns="http://www.w3.org/2000/svg"><symbol id="crest" viewBox="${geometry.crestBox.map(sm).join(' ')}"><path style="fill:var(--crest-paper,${PAPER})" d="${q(crestBack)}"/><path fill="currentColor" fill-rule="evenodd" d="${q(crest)}"/></symbol><symbol id="silhouette" viewBox="${geometry.crestBox.map(sm).join(' ')}"><path fill="currentColor" d="${q(crestBack)}"/></symbol></svg>\n`,
+);
 out('src/brand/seal-geometry.json', JSON.stringify(geometry));
