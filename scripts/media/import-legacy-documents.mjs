@@ -11,12 +11,13 @@
  * build-seed.mjs reads it: documents get an r2_key (served at /files/…) and every old upload URL gets a 301 to the new one.
  * Only files listed in documents.json are imported — the personal-data exclusions in documents-excluded.json never are.
  */
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const CACHE = join(ROOT, '.cache/legacy-docs');
 const MANIFEST = join(ROOT, 'scripts/seed/content/documents-files.json');
 const BUCKET = 'honterus-media';
