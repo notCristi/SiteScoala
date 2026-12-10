@@ -112,86 +112,6 @@
     }
   },
   {
-    "id": "scoala-b",
-    "file": "Honterus School Brasov (B).jpg",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/3/30/Honterus_School_Brasov_%28B%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honterus_School_Brasov_(B).jpg",
-    "author": "Itineris55",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Honterus School Brasov (B)",
-    "width": 1600,
-    "height": 994,
-    "placeholder": "#383838",
-    "variants": [
-      {
-        "w": 640,
-        "key": "/media/heritage/scoala-b-640.webp"
-      },
-      {
-        "w": 800,
-        "key": "/media/heritage/scoala-b-800.webp"
-      },
-      {
-        "w": 1024,
-        "key": "/media/heritage/scoala-b-1024.webp"
-      },
-      {
-        "w": 1200,
-        "key": "/media/heritage/scoala-b-1200.webp"
-      },
-      {
-        "w": 1600,
-        "key": "/media/heritage/scoala-b-1600.webp"
-      }
-    ],
-    "alt": {
-      "ro": "Clădirea B a colegiului, în Curtea Honterus",
-      "de": "Gebäude B des Kollegs am Honterushof",
-      "en": "Building B of the college, in the Honterus Courtyard"
-    }
-  },
-  {
-    "id": "scoala",
-    "file": "Honterus School Brasov.jpg",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Honterus_School_Brasov.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honterus_School_Brasov.jpg",
-    "author": "Itineris55",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Honterus School Brasov",
-    "width": 1600,
-    "height": 1088,
-    "placeholder": "#181818",
-    "variants": [
-      {
-        "w": 640,
-        "key": "/media/heritage/scoala-640.webp"
-      },
-      {
-        "w": 800,
-        "key": "/media/heritage/scoala-800.webp"
-      },
-      {
-        "w": 1024,
-        "key": "/media/heritage/scoala-1024.webp"
-      },
-      {
-        "w": 1200,
-        "key": "/media/heritage/scoala-1200.webp"
-      },
-      {
-        "w": 1600,
-        "key": "/media/heritage/scoala-1600.webp"
-      }
-    ],
-    "alt": {
-      "ro": "Fațada colegiului spre Curtea Honterus",
-      "de": "Fassade des Kollegs zum Honterushof",
-      "en": "The college façade facing the Honterus Courtyard"
-    }
-  },
-  {
     "id": "statuie",
     "file": "Statue des Johannes Honterus.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/8/81/Statue_des_Johannes_Honterus.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
@@ -645,6 +565,372 @@
       "ro": "Țara Bârsei pe harta lui Honterus din 1532",
       "de": "Das Burzenland auf der Honterus-Karte von 1532",
       "en": "The Burzenland on Honterus’s 1532 map"
+    }
+  },
+  {
+    "id": "honterusfest-1912",
+    "file": "Honterusfest 1912.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Honterusfest_1912.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honterusfest_1912.jpg",
+    "author": "Unknown author",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "Honterusfest 1912",
+    "width": 480,
+    "height": 287,
+    "variants": [
+      {
+        "w": 480,
+        "key": "/media/heritage/honterusfest-1912-480.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Honterusfest lângă Brașov, pe o carte poștală publicată în 1912",
+      "de": "Honterusfest bei Kronstadt auf einer 1912 veröffentlichten Postkarte",
+      "en": "Honterusfest near Brașov on a postcard published in 1912"
+    }
+  },
+  {
+    "id": "scoala-c",
+    "file": "Johannes Honterus School Brasov Building C part 1.JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Johannes_Honterus_School_Brasov_Building_C_part_1.JPG",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Johannes_Honterus_School_Brasov_Building_C_part_1.JPG",
+    "author": "ThE cRaCkEr",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "title": "Johannes Honterus School Brasov Building C part 1",
+    "width": 1200,
+    "height": 900,
+    "variants": [
+      {
+        "w": 480,
+        "key": "/media/heritage/scoala-c-480.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/scoala-c-800.webp"
+      },
+      {
+        "w": 1200,
+        "key": "/media/heritage/scoala-c-1200.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Corpul C al colegiului, clădirea în care se află biblioteca",
+      "de": "Gebäude C des Kollegs, in dem die Schulbibliothek untergebracht ist",
+      "en": "Building C of the college, which houses the school library"
+    }
+  },
+  {
+    "id": "curtea-2024",
+    "file": "Johannes Honterus court, Brașov.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Johannes_Honterus_court%2C_Bra%C8%99ov.jpg/1920px-Johannes_Honterus_court%2C_Bra%C8%99ov.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Johannes_Honterus_court,_Bra%C8%99ov.jpg",
+    "author": "Yair-haklai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Johannes Honterus court, Brașov",
+    "width": 1600,
+    "height": 758,
+    "placeholder": "#9b8d87",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/curtea-2024-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/curtea-2024-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/curtea-2024-1024.webp"
+      },
+      {
+        "w": 1280,
+        "key": "/media/heritage/curtea-2024-1280.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/curtea-2024-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Curtea Johannes Honterus în 2024, văzută de lângă zidul Bisericii Negre",
+      "de": "Der Honterushof im Jahr 2024, gesehen von der Mauer der Schwarzen Kirche",
+      "en": "The Honterus Courtyard in 2024, seen from beside the wall of the Black Church"
+    }
+  },
+  {
+    "id": "biserica-neagra-2024",
+    "file": "Exterior of Black Church-Brasov.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Exterior_of_Black_Church-Brasov.jpg/1920px-Exterior_of_Black_Church-Brasov.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Exterior_of_Black_Church-Brasov.jpg",
+    "author": "Yair-haklai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Exterior of Black Church-Brasov",
+    "width": 1600,
+    "height": 1350,
+    "placeholder": "#676b6f",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/biserica-neagra-2024-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/biserica-neagra-2024-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/biserica-neagra-2024-1024.webp"
+      },
+      {
+        "w": 1280,
+        "key": "/media/heritage/biserica-neagra-2024-1280.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/biserica-neagra-2024-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Biserica Neagră în 2024",
+      "de": "Die Schwarze Kirche im Jahr 2024",
+      "en": "The Black Church in 2024"
+    }
+  },
+  {
+    "id": "prima-schola-2024",
+    "file": "Prima Schola Ecclesiae Parohialis Kronstadt Siebenbürgen.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Prima_Schola_Ecclesiae_Parohialis_Kronstadt_Siebenb%C3%BCrgen.jpg/1920px-Prima_Schola_Ecclesiae_Parohialis_Kronstadt_Siebenb%C3%BCrgen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prima_Schola_Ecclesiae_Parohialis_Kronstadt_Siebenb%C3%BCrgen.jpg",
+    "author": "Christine R. Auer",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "title": "Prima Schola Ecclesiae Parohialis Kronstadt Siebenbürgen",
+    "width": 1600,
+    "height": 1200,
+    "placeholder": "#807163",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/prima-schola-2024-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/prima-schola-2024-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/prima-schola-2024-1024.webp"
+      },
+      {
+        "w": 1280,
+        "key": "/media/heritage/prima-schola-2024-1280.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/prima-schola-2024-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Casa de la Curtea Honterus nr. 7, cu inscripția latină despre prima școală a parohiei (2024)",
+      "de": "Das Haus Honterushof 7 mit der lateinischen Inschrift zur ersten Pfarrschule (2024)",
+      "en": "The house at Curtea Honterus 7, with the Latin inscription recalling the first parish school (2024)"
+    }
+  },
+  {
+    "id": "brasov-biserica-neagra-2025",
+    "file": "View of Brasov and The Black Church (54953006268).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/View_of_Brasov_and_The_Black_Church_%2854953006268%29.jpg/1920px-View_of_Brasov_and_The_Black_Church_%2854953006268%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_Brasov_and_The_Black_Church_(54953006268).jpg",
+    "author": "Jocelyn Erskine-Kellie from London, UK",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "View of Brasov and The Black Church (54953006268)",
+    "width": 1600,
+    "height": 1067,
+    "placeholder": "#5f6752",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/brasov-biserica-neagra-2025-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/brasov-biserica-neagra-2025-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/brasov-biserica-neagra-2025-1024.webp"
+      },
+      {
+        "w": 1280,
+        "key": "/media/heritage/brasov-biserica-neagra-2025-1280.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/brasov-biserica-neagra-2025-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Centrul Brașovului cu Biserica Neagră, sub muntele Tâmpa (2025)",
+      "de": "Die Kronstädter Innenstadt mit der Schwarzen Kirche unter der Zinne (2025)",
+      "en": "Central Brașov with the Black Church below Mount Tâmpa (2025)"
+    }
+  },
+  {
+    "id": "corpul-a",
+    "file": "Johannes Honterus School Brasov Building A part 1.JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Johannes_Honterus_School_Brasov_Building_A_part_1.JPG",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Johannes_Honterus_School_Brasov_Building_A_part_1.JPG",
+    "author": "ThE cRaCkEr",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "title": "Johannes Honterus School Brasov Building A part 1",
+    "width": 1600,
+    "height": 1200,
+    "placeholder": "#8e8279",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/corpul-a-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/corpul-a-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/corpul-a-1024.webp"
+      },
+      {
+        "w": 1200,
+        "key": "/media/heritage/corpul-a-1200.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/corpul-a-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Corpul A, fosta școală de băieți, construită în 1822–1823",
+      "de": "Gebäude A, die frühere Knabenschule, erbaut 1822–1823",
+      "en": "Building A, the former boys’ school, built in 1822–1823"
+    }
+  },
+  {
+    "id": "corpul-b",
+    "file": "Ro Bv Honterus (1).jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Ro_Bv_Honterus_%281%29.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ro_Bv_Honterus_(1).jpg",
+    "author": "Itineris55",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Ro Bv Honterus (1)",
+    "width": 1600,
+    "height": 721,
+    "placeholder": "#767a7b",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/corpul-b-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/corpul-b-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/corpul-b-1024.webp"
+      },
+      {
+        "w": 1200,
+        "key": "/media/heritage/corpul-b-1200.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/corpul-b-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Corpul B, „vechiul gimnaziu”, unde este secretariatul",
+      "de": "Gebäude B, das „alte Gymnasium“, mit dem Sekretariat",
+      "en": "Building B, the “old gymnasium”, where the school office is"
+    }
+  },
+  {
+    "id": "corpul-c",
+    "file": "Ro Bv Curtea-Honterus 5.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/10/Ro_Bv_Curtea-Honterus_5.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ro_Bv_Curtea-Honterus_5.jpg",
+    "author": "Itineris55",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Ro Bv Curtea-Honterus 5",
+    "width": 1024,
+    "height": 992,
+    "placeholder": "#898789",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/corpul-c-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/corpul-c-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/corpul-c-1024.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Corpul C, „vechiul muzeu”, unde este biblioteca",
+      "de": "Gebäude C, das „alte Museum“, mit der Bibliothek",
+      "en": "Building C, the “old museum”, where the library is"
+    }
+  },
+  {
+    "id": "corpul-d",
+    "file": "RO BV Liceul Sportiv.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/RO_BV_Liceul_Sportiv.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:RO_BV_Liceul_Sportiv.jpg",
+    "author": "Whitepixels",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "title": "RO BV Liceul Sportiv",
+    "width": 1600,
+    "height": 1200,
+    "placeholder": "#7a6f67",
+    "variants": [
+      {
+        "w": 640,
+        "key": "/media/heritage/corpul-d-640.webp"
+      },
+      {
+        "w": 800,
+        "key": "/media/heritage/corpul-d-800.webp"
+      },
+      {
+        "w": 1024,
+        "key": "/media/heritage/corpul-d-1024.webp"
+      },
+      {
+        "w": 1200,
+        "key": "/media/heritage/corpul-d-1200.webp"
+      },
+      {
+        "w": 1600,
+        "key": "/media/heritage/corpul-d-1600.webp"
+      }
+    ],
+    "alt": {
+      "ro": "Corpul D (fostul Liceu Sportiv), cu baza sportivă, Strada Poarta Schei 39",
+      "de": "Gebäude D (das frühere Sportlyzeum) mit der Sportanlage, Strada Poarta Schei 39",
+      "en": "Building D (the former Sports Lyceum) with the sports grounds, Strada Poarta Schei 39"
     }
   }
 ]

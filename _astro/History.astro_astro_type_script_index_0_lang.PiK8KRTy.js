@@ -1,0 +1,1 @@
+import{t as e}from"./motion.CNMxJdS2.js";var t=[...document.querySelectorAll(`.tl .events`)];if(t.length&&!e()){let e=0,n=()=>{e=0;for(let e of t){let t=e.getBoundingClientRect(),n=Math.min(1,Math.max(0,(innerHeight*.6-t.top)/t.height));e.style.setProperty(`--progress`,n.toFixed(3))}};addEventListener(`scroll`,()=>e||=requestAnimationFrame(n),{passive:!0}),n()}
